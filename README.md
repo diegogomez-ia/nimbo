@@ -4,7 +4,15 @@ Un documento de texto y una pizarra en el mismo sitio. Tus notas son archivos de
 
 ![Nimbo](docs/captura.png)
 
-**[Descargar la última versión](https://github.com/diegogomez-ia/nimbo/releases/latest)** para Mac (Apple Silicon) y Windows (x64).
+## Descargar
+
+| Sistema | Archivo |
+|---|---|
+| **Mac** (Apple Silicon: M1, M2, M3, M4…) | [**Nimbo-Mac.dmg**](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-Mac.dmg) |
+| **Windows** (64 bits) | [**Nimbo-win.zip**](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-win.zip) (dentro va `Nimbo.exe`) |
+
+Los enlaces descargan siempre la última versión. También están en la sección **Releases**, en la columna
+derecha de esta página: abre la última versión y baja hasta **Assets**. Los pasos para instalar, [más abajo](#instalación).
 
 ## Por qué existe
 La hice porque no me convence ninguna herramienta de texto actual. Los editores de documentos se quedan cortos
@@ -23,11 +31,10 @@ con tarjetas, formas y flechas para hacer flujos, esquemas y mapas mentales sin 
 - **Atajos de teclado** para casi todo.
 
 ## Instalación
-Descarga el archivo de tu sistema desde la [última release](https://github.com/diegogomez-ia/nimbo/releases/latest).
-La app no está firmada, así que el primer arranque pide un paso extra.
+Descarga el archivo de tu sistema de la [tabla de arriba](#descargar). La app no está firmada, así que el primer arranque pide un paso extra.
 
 ### Mac (Apple Silicon)
-1. Descarga `Nimbo-<versión>-arm64.dmg`.
+1. Descarga [Nimbo-Mac.dmg](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-Mac.dmg).
 2. Ábrelo y arrastra Nimbo a Aplicaciones.
 3. Abre Nimbo desde Aplicaciones. macOS lo bloqueará la primera vez.
 4. Ve a Ajustes del Sistema → Privacidad y seguridad, baja hasta el aviso sobre Nimbo y pulsa **Abrir igualmente**.
@@ -40,7 +47,7 @@ La app no está firmada, así que el primer arranque pide un paso extra.
 No hay versión para Mac con procesador Intel.
 
 ### Windows (x64)
-1. Descarga `Nimbo-<versión>-win.zip`.
+1. Descarga [Nimbo-win.zip](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-win.zip). No hay instalador `.exe`: `Nimbo.exe` va dentro del zip.
 2. Descomprímelo en una carpeta tuya, por ejemplo dentro de Documentos. No lo pongas en Archivos de programa:
    el actualizador necesita poder escribir en esa carpeta.
 3. Abre `Nimbo.exe`.

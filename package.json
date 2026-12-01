@@ -35,10 +35,15 @@
       "identity": null,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Nimbo usa el micrófono para dictar notas. El audio se transcribe en tu ordenador y no sale de él."
-      }
+      },
+      "artifactName": "Nimbo-${arch}-mac.${ext}"
     },
     "win": {
-      "target": "zip"
+      "target": "zip",
+      "artifactName": "Nimbo-win.${ext}"
+    },
+    "dmg": {
+      "artifactName": "Nimbo-Mac.dmg"
     }
   },
   "devDependencies": {
