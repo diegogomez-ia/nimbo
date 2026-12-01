@@ -1,0 +1,48 @@
+{
+  "name": "nimbo",
+  "productName": "Nimbo",
+  "version": "0.2.2",
+  "description": "Documento de texto y pizarra tipo Miro en una sola app; tus notas son archivos de tu ordenador.",
+  "license": "MIT",
+  "author": "Diego Gómez",
+  "repository": "github:diegogomez-ia/nimbo",
+  "homepage": "https://github.com/diegogomez-ia/nimbo#readme",
+  "private": true,
+  "main": "electron/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test.mjs && node test-esquema.mjs && node test-portapapeles.mjs && node test-actualizar.mjs",
+    "dist:mac": "electron-builder --mac dmg zip --arm64",
+    "dist:win": "electron-builder --win zip --x64"
+  },
+  "build": {
+    "appId": "app.nimbo.escritorio",
+    "productName": "Nimbo",
+    "files": [
+      "electron/**",
+      "server.mjs",
+      "public/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Nimbo usa el micrófono para dictar notas. El audio se transcribe en tu ordenador y no sale de él."
+      }
+    },
+    "win": {
+      "target": "zip"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

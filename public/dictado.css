@@ -1,0 +1,10 @@
+.dictado { position: relative; }
+.dictado .punto { display: none; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--error); }
+.dictado.grabando { color: var(--error); }
+.dictado.grabando .punto { display: block; animation: dictado-late 1.2s linear infinite; }
+.dictado.transcribiendo { color: var(--tinta2); }
+.dictado.transcribiendo svg { display: none; }
+.dictado.transcribiendo::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--borde); border-top-color: var(--acento); animation: dictado-gira .7s linear infinite; }
+@keyframes dictado-late { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes dictado-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dictado .punto, .dictado.transcribiendo::after { animation: none; } }

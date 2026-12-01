@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Nimbo</title>
+<style>
+  :root { --papel: #FCFCFA; --tinta: #1C1B19; --tinta2: #5E5C57; --acento: #1D4ED8; --borde: #E2E1DB; --hover: #E8E7E1; --error: #B42318; --serif: "Iowan Old Style", Charter, Georgia, serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px; background: var(--papel); color: var(--tinta); font: 14px/1.5 -apple-system, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  h1 { margin: 0 0 6px; font: 600 28px/1.2 var(--serif); letter-spacing: -0.01em; }
+  .sub { margin: 0 0 26px; color: var(--tinta2); }
+  section { padding: 18px 0; border-top: 1px solid var(--borde); }
+  h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  label { display: block; margin-bottom: 4px; color: var(--tinta2); font-size: 13px; }
+  input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; color: var(--tinta); font: inherit; -webkit-user-select: text; user-select: text; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .donde { display: flex; align-items: center; gap: 8px; margin: 8px 0 14px; color: var(--tinta2); font-size: 13px; min-width: 0; }
+  .donde span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { height: 34px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; color: var(--tinta); font: inherit; cursor: pointer; transition: background-color 120ms, transform 160ms cubic-bezier(.2, 0, 0, 1); }
+  button:hover { background: var(--hover); }
+  button:active { transform: scale(0.97); }
+  button.prim { border-color: var(--acento); background: var(--acento); color: #fff; font-weight: 500; }
+  button.prim:hover { background: #1A45C2; }
+  button.enlace { height: auto; padding: 2px 4px; border: 0; background: none; color: var(--acento); }
+  .nota { margin: 8px 0 0; color: var(--tinta2); font-size: 12.5px; }
+  #error { min-height: 20px; margin: 10px 0 0; color: var(--error); font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style>
+</head>
+<body>
+  <h1>Nimbo</h1>
+  <p class="sub">Elige dónde guardar tus apuntes. Es una carpeta normal de tu ordenador: cada nota es un archivo, y puedes cambiarla luego en Archivo → Cambiar carpeta de apuntes.</p>
+
+  <section>
+    <h2>Crear una carpeta nueva</h2>
+    <label for="nombre">Nombre</label>
+    <input id="nombre" value="Apuntes" spellcheck="false" autocomplete="off">
+    <div class="donde"><span id="padre">en Documentos</span><button type="button" class="enlace" id="cambiar">Cambiar ubicación…</button></div>
+    <button type="button" class="prim" id="crear">Crear y empezar</button>
+  </section>
+
+  <section>
+    <h2>Ya tengo una carpeta de apuntes</h2>
+    <button type="button" id="abrir">Abrir carpeta…</button>
+    <p class="nota">Por ejemplo, la que ya usabas antes.</p>
+  </section>
+
+  <p id="error" role="alert"></p>
+  <script src="bienvenida.js"></script>
+</body>
+</html>

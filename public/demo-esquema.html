@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo de esquemas</title>
+<link rel="stylesheet" href="esquema.css">
+<style>
+  body { margin: 0; background: #FCFCFA; color: #1C1B19; }
+  main { max-width: 70ch; margin: 0 auto; padding: 28px 16px 40vh; }
+  #cuerpo { min-height: 60vh; outline: none; font: 19px/1.6 Charter, Georgia, serif; }
+  .acciones { font: 13.5px -apple-system, system-ui, sans-serif; display: flex; gap: 8px; margin-bottom: 16px; }
+  .acciones button { padding: 6px 12px; border: 1px solid #E2E1DB; border-radius: 6px; background: #fff; cursor: pointer; }
+  .acciones button:focus-visible { outline: 2px solid #1D4ED8; outline-offset: 2px; }
+  pre { font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; color: #5E5C57; }
+</style>
+</head>
+<body>
+<main>
+  <div class="acciones">
+    <button id="nuevo" type="button">Insertar esquema</button>
+    <button id="ver" type="button">Ver HTML a guardar</button>
+  </div>
+  <div id="cuerpo" contenteditable="true"><p>Texto de prueba antes del esquema.</p><p>Texto después.</p></div>
+  <pre id="salida"></pre>
+</main>
+<script type="module">
+  import { insertarEsquema, montarEsquemas, htmlParaGuardar } from './esquema.js';
+  const cuerpo = document.getElementById('cuerpo');
+  montarEsquemas(cuerpo);
+  document.getElementById('nuevo').addEventListener('click', () => insertarEsquema(cuerpo));
+  document.getElementById('ver').addEventListener('click', () => { document.getElementById('salida').textContent = htmlParaGuardar(cuerpo); });
+  if (location.hash === '#auto') insertarEsquema(cuerpo);
+  let n = 0;
+  cuerpo.addEventListener('input', () => { document.title = 'Demo de esquemas (cambios: ' + (++n) + ')'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+name: Compilar
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  # Un solo borrador por etiqueta: antes cada sistema creaba el suyo y salían dos
+  borrador:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: gh release create "${{ github.ref_name }}" --draft --title "${{ github.ref_name }}" -R "${{ github.repository }}" || true
+  compilar:
+    needs: borrador
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --win zip --x64
+          - os: macos-latest
+            args: --mac dmg zip --arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nimbo-${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.dmg
+      - name: Adjuntar a la release (borrador)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$TAG" dist/*.zip $(ls dist/*.dmg 2>/dev/null) --clobber

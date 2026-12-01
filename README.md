@@ -1,0 +1,116 @@
+# Nimbo
+
+Un documento de texto y una pizarra en el mismo sitio. Tus notas son archivos de tu ordenador.
+
+![Nimbo](docs/captura.png)
+
+**[Descargar la última versión](https://github.com/diegogomez-ia/nimbo/releases/latest)** para Mac (Apple Silicon) y Windows (x64).
+
+## Por qué existe
+La hice porque no me convence ninguna herramienta de texto actual. Los editores de documentos se quedan cortos
+en cuanto quieres dibujar un flujo o un mapa mental, y las pizarras tipo Miro no sirven para escribir apuntes de
+verdad. Nimbo junta las dos cosas: escribes como en un documento normal y, donde lo necesitas, metes una pizarra
+con tarjetas, formas y flechas para hacer flujos, esquemas y mapas mentales sin salir de la nota.
+
+## Qué hace
+- **Documento:** títulos, negrita, colores, subrayador, listas (también de casillas), enlaces, imágenes, símbolos
+  y comandos con «/».
+- **Pizarra dentro de la nota:** tarjetas, pósits, círculos, rombos y texto suelto; flechas rectas o curvas que
+  se enganchan a un punto concreto de cada forma; zoom, pantalla completa, copiar y pegar.
+- **Dictado:** hablas y se escribe en la nota, transcrito en tu propio ordenador.
+- **Tus archivos:** cada nota es un `.html` normal en una carpeta tuya, como en Obsidian. Sin cuenta y sin nube.
+- **Carpetas dentro de carpetas** y una papelera: lo que borras va a `.papelera/` dentro de tu carpeta de notas, no se elimina de verdad.
+- **Atajos de teclado** para casi todo.
+
+## Instalación
+Descarga el archivo de tu sistema desde la [última release](https://github.com/diegogomez-ia/nimbo/releases/latest).
+La app no está firmada, así que el primer arranque pide un paso extra.
+
+### Mac (Apple Silicon)
+1. Descarga `Nimbo-<versión>-arm64.dmg`.
+2. Ábrelo y arrastra Nimbo a Aplicaciones.
+3. Abre Nimbo desde Aplicaciones. macOS lo bloqueará la primera vez.
+4. Ve a Ajustes del Sistema → Privacidad y seguridad, baja hasta el aviso sobre Nimbo y pulsa **Abrir igualmente**.
+   En macOS recientes, clic derecho → Abrir ya no basta.
+5. Si macOS dice que la app «está dañada», abre Terminal y ejecuta:
+   ```
+   xattr -cr /Applications/Nimbo.app
+   ```
+
+No hay versión para Mac con procesador Intel.
+
+### Windows (x64)
+1. Descarga `Nimbo-<versión>-win.zip`.
+2. Descomprímelo en una carpeta tuya, por ejemplo dentro de Documentos. No lo pongas en Archivos de programa:
+   el actualizador necesita poder escribir en esa carpeta.
+3. Abre `Nimbo.exe`.
+4. Si SmartScreen avisa, pulsa **Más información** y luego **Ejecutar de todas formas**.
+
+Es una versión portable: no instala nada, solo es una carpeta.
+
+## Primeros pasos
+Al abrir Nimbo por primera vez eliges la carpeta donde guardar tus notas. Cada nota es un archivo `.html`
+normal dentro de ella. Para cambiarla más adelante: Archivo → Cambiar carpeta de apuntes…
+
+## Actualizaciones
+Al arrancar, Nimbo pregunta a GitHub cuál es la última release. Si es más nueva que la que tienes, muestra un
+aviso con las notas de la versión y los botones Actualizar y Más tarde. También puedes comprobarlo a mano en
+Archivo → Buscar actualizaciones…
+
+Si aceptas, la app descarga el `.zip` de la release, comprueba su tamaño y su suma SHA-256, guarda lo que tengas
+pendiente y reemplaza la app. Si algo falla, tu versión actual queda intacta. En la versión de desarrollo
+(`npm start`) no se comprueba nada.
+
+## Dictado
+Dicta notas con el micrófono; se transcribe en tu ordenador con [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
+- **Mac:** `brew install whisper.cpp`
+- **Windows:** descarga `whisper-cli.exe` de las releases de whisper.cpp y ponlo en la carpeta de modelos de la app.
+- El modelo (~550 MB) se descarga la primera vez. El audio no sale de tu ordenador.
+
+## Atajos
+Dentro de la app, ⌘' (Ctrl+' en Windows) muestra la lista completa. Los principales:
+
+| Mac | Windows | Qué hace |
+|---|---|---|
+| ⌘B / ⌘I / ⌘U | Ctrl+B / I / U | Negrita, cursiva, subrayado |
+| ⇧⌘X | Ctrl+Mayús+X | Tachado |
+| ⌘K | Ctrl+K | Enlace |
+| ⌥⌘1 / 2 / 3 | Ctrl+Alt+1 / 2 / 3 | Título 1, 2 y 3 |
+| ⇧⌘8 / ⇧⌘7 / ⇧⌘9 | Ctrl+Mayús+8 / 7 / 9 | Viñetas, lista numerada, casillas |
+| / | / | Comandos (títulos, listas, esquema…) |
+| ⌘Z / ⇧⌘Z | Ctrl+Z / Ctrl+Mayús+Z | Deshacer y rehacer |
+| ⌘O | Ctrl+O | Ir a una nota |
+| ⌘N | Ctrl+N | Nota nueva |
+| ⌘F | Ctrl+F | Buscar en la nota |
+| ⌃⌘S | Ctrl+Alt+S | Mostrar u ocultar la barra lateral |
+
+En la pizarra: doble clic crea una tarjeta, Tab crea una hija, Mayús+Intro una hermana, Intro o F2 edita la
+seleccionada, Esc termina de escribir, y ⌘ + rueda (o pellizco) hace zoom.
+
+## Privacidad
+Tus notas y tu voz no se envían a ningún sitio. Lo único que sale a internet:
+- La consulta de la última versión a `api.github.com` al abrir la app, y la descarga de la actualización desde GitHub si la aceptas.
+- La descarga del modelo de dictado desde Hugging Face, la primera vez que usas el dictado.
+
+El servidor interno solo escucha en `127.0.0.1`.
+
+## Compilar desde el código
+Necesitas Node 22.
+
+```
+npm ci
+npm start                 # app de escritorio (Electron)
+node server.mjs           # solo el servidor: http://127.0.0.1:4747
+npm test
+npm run dist:mac          # dist/*.dmg y *.zip (Apple Silicon)
+npm run dist:win          # dist/*.zip (Windows x64)
+```
+
+El servidor no tiene dependencias (solo Node). No uses la app y el servidor a la vez sobre la misma carpeta:
+dos ventanas con la misma nota se pisarían al guardar.
+
+**Publicar una versión:** sube la versión en `package.json`, crea la etiqueta `vX.Y.Z` y súbela; GitHub Actions
+compila Mac y Windows y los adjunta a una release en borrador que publicas tú.
+
+## Licencia
+MIT. Ver [LICENSE](LICENSE).

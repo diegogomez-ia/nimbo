@@ -1,0 +1,120 @@
+/* Esquemas (mapas mentales). Ancho: hasta 1100 px, alineado a la izquierda con el texto; --lateral = ancho de la barra lateral (lo fija app.js). */
+.esquema {
+  --es-acento: var(--acento, #1D4ED8); --es-tinta: var(--tinta, #1C1B19); --es-tinta2: var(--tinta2, #5E5C57); --es-borde: var(--borde, #E2E1DB);
+  --es-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --es-sombra: 0 6px 24px rgba(28, 27, 25, .12), 0 1px 3px rgba(28, 27, 25, .08);
+  position: relative; width: min(1100px, calc(100vw - var(--lateral, 260px) - 96px));
+  height: 440px; margin: 1.2rem 0; background: #F6F5F1; border: 1px solid var(--es-borde); border-radius: 12px; overflow: hidden;
+  font: 14px/1.35 -apple-system, system-ui, sans-serif; color: var(--es-tinta); text-align: left;
+  user-select: none; -webkit-user-select: none; cursor: default;
+  isolation: isolate; /* sus capas (barra de formas, zoom) no compiten con la barra de arriba de la nota */
+}
+.es-lienzo {
+  position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none;
+  background-image: radial-gradient(circle, #D6D4CC 1px, transparent 1.2px); /* el tamaño y la posición los pone esquema.js con la vista */
+}
+.es-lienzo:focus-visible { outline: 2px solid var(--es-acento); outline-offset: -2px; }
+.es-lienzo.panning { cursor: grabbing; }
+.es-capa { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.es-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.es-hit { pointer-events: stroke; cursor: pointer; }
+.es-marco { display: none; position: absolute; border: 1px solid var(--es-acento); background: color-mix(in srgb, var(--es-acento) 8%, transparent); pointer-events: none; }
+
+.es-nodo {
+  position: absolute; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; padding: 10px 12px; background: var(--fondo, #fff); color: var(--es-tinta);
+  border: var(--bw, 1px) solid var(--bc, #D9D8D2); border-radius: 8px; cursor: grab; touch-action: none;
+}
+.es-nodo.forma-pildora { border-radius: 999px; }
+.es-nodo.forma-nota { border-radius: 3px; }
+/* El % de padding se mediría sobre la capa, no sobre la tarjeta: por eso se usa --w (ancho de la tarjeta, lo pone esquema.js) */
+.es-nodo.forma-elipse { border-radius: 50%; padding: 10px calc(var(--w, 120px) * .15); }
+.es-nodo.forma-circulo { border-radius: 50%; justify-content: center; padding: 10px calc(var(--w, 120px) * .15); }
+.es-nodo.forma-circulo .es-txt { text-align: center !important; }
+.es-nodo.forma-texto { background: none; padding: 1px 3px; border-radius: 3px; } /* texto suelto: sin fondo ni borde (borde transparente en esquema.js) */
+.es-nodo.forma-rombo { padding: 10px calc(var(--w, 120px) * .25); background: none; border-color: transparent; }
+.es-rombo { display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; pointer-events: none; }
+.es-rombo polygon { fill: var(--fondo); stroke: var(--bc); stroke-width: var(--bw); vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.es-nodo.forma-rombo .es-rombo { display: block; }
+.es-nodo.sel { outline: 2px solid var(--es-acento); outline-offset: 2px; }
+.es-nodo.objetivo { outline: 2px dashed var(--es-acento); outline-offset: 2px; }
+.es-nodo.arrastrando { box-shadow: var(--es-sombra); z-index: 3; cursor: grabbing; }
+.es-nodo.editando { cursor: text; }
+.es-txt { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: break-word; min-height: 1.35em; outline: none; }
+.es-nodo.editando, .es-nodo.editando .es-txt, .es-etq[contenteditable] { user-select: text; -webkit-user-select: text; }
+
+.es-tir {
+  display: none; position: absolute; width: 8px; height: 8px; box-sizing: border-box; background: #fff; border: 1.5px solid var(--es-acento);
+  transform: scale(calc(1 / var(--z, 1))); touch-action: none;
+}
+.es-nodo.unica .es-tir { display: block; }
+.es-tir[data-c="nw"] { left: -4px; top: -4px; cursor: nwse-resize; }
+.es-tir[data-c="se"] { right: -4px; bottom: -4px; cursor: nwse-resize; }
+.es-tir[data-c="ne"] { right: -4px; top: -4px; cursor: nesw-resize; }
+.es-tir[data-c="sw"] { left: -4px; bottom: -4px; cursor: nesw-resize; }
+.es-lienzo.rd-nwse, .es-lienzo.rd-nwse * { cursor: nwse-resize; }
+.es-lienzo.rd-nesw, .es-lienzo.rd-nesw * { cursor: nesw-resize; }
+
+.es-asa {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 1.5px solid var(--es-acento);
+  opacity: 0; pointer-events: none; cursor: crosshair; transition: opacity 120ms;
+}
+.es-asa[data-l="t"] { left: calc(50% - 5px); top: -6px; }
+.es-asa[data-l="b"] { left: calc(50% - 5px); bottom: -6px; }
+.es-asa[data-l="l"] { top: calc(50% - 5px); left: -6px; }
+.es-asa[data-l="r"] { top: calc(50% - 5px); right: -6px; }
+.es-nodo:hover .es-asa, .es-nodo.sel .es-asa { opacity: 1; pointer-events: auto; }
+.es-nodo.objetivo .es-asa { opacity: 1; transition: none; } /* al soltar una flecha encima: se ven los cuatro puntos de llegada, al instante */
+.es-nodo.objetivo .es-asa.cerca { width: 14px; height: 14px; background: var(--es-acento); margin: -2px; } /* el punto al que se pega */
+.es-nodo.editando .es-asa, .es-nodo.arrastrando .es-asa { opacity: 0; pointer-events: none; }
+
+.es-etq {
+  position: absolute; transform: translate(-50%, -50%); min-width: 24px; padding: 1px 6px; background: #F6F5F1; border-radius: 4px;
+  font-size: 12.5px; color: var(--es-tinta2); white-space: pre; text-align: center; cursor: pointer; outline: none;
+}
+.es-etq[contenteditable] { outline: 1px solid var(--es-acento); cursor: text; }
+
+.es-formas {
+  position: absolute; left: 10px; top: 10px; z-index: 4; display: flex; flex-direction: column; gap: 1px; padding: 2px; background: #fff;
+  border: 1px solid var(--es-borde); border-radius: 8px;
+}
+.es-zoom {
+  position: absolute; right: 10px; bottom: 16px; z-index: 4; display: flex; gap: 1px; padding: 2px; background: #fff;
+  border: 1px solid var(--es-borde); border-radius: 8px;
+}
+.es-zoom button, .es-formas button {
+  display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: none;
+  color: var(--es-tinta2); font: inherit; cursor: pointer; transition: transform 160ms var(--es-ease), background-color 120ms, color 120ms;
+}
+.es-zoom button:hover, .es-formas button:hover { background: #EFEEE9; color: var(--es-tinta); }
+.es-zoom button:active, .es-formas button:active { transform: scale(0.97); }
+.es-zoom button:focus-visible, .es-formas button:focus-visible { outline: 2px solid var(--es-acento); outline-offset: 1px; }
+.es-completo-btn::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>') center / contain no-repeat;
+}
+.es-completo .es-completo-btn::before {
+  -webkit-mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>');
+}
+.es-zoom .es-pct { min-width: 52px; font-variant-numeric: tabular-nums; }
+
+.es-alto { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; z-index: 6; cursor: ns-resize; touch-action: none; }
+.es-alto::after { content: ""; position: absolute; left: calc(50% - 18px); bottom: 3px; width: 36px; height: 3px; border-radius: 2px; background: #CFCDC6; opacity: .5; transition: opacity 120ms; }
+.es-alto:hover::after { opacity: 1; }
+
+/* Pequeña: cuadrada y flotante junto al texto o a una foto; sin clear para quedar al lado de la foto que la sigue */
+#cuerpo .esquema.pequena { clear: none; margin-top: .2em; margin-bottom: .6em; max-width: 100%; transition: width 160ms var(--es-ease), height 160ms var(--es-ease); }
+#cuerpo .esquema.pequena[data-lado="izq"] { float: left; margin-left: 0; margin-right: 1em; }
+#cuerpo .esquema.pequena[data-lado="der"] { float: right; margin-right: 0; margin-left: 1em; }
+.pequena .es-pct { min-width: 0; padding: 0 4px; font-size: 12px; }
+
+/* Pantalla completa: el lienzo ocupa la ventana (el alto guardado no cambia) */
+.esquema.es-completo { position: fixed; inset: 0; z-index: 1; width: auto; height: auto !important; margin: 0; border: 0; border-radius: 0; animation: es-abrir 200ms var(--es-ease); }
+.es-completo .es-alto { display: none; }
+.esquema.es-completo.pequena { float: none; width: auto !important; }
+@keyframes es-abrir { from { opacity: 0; transform: scale(.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .esquema.es-completo { animation: none; }
+  #cuerpo .esquema.pequena { transition: none; }
+  .es-zoom button, .es-formas button, .es-asa, .es-alto::after { transition-duration: .01ms; }
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="papel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCFCFA"/><stop offset="1" stop-color="#F3F2EE"/>
+    </linearGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#1C1B19" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#papel)" filter="url(#sombra)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#1C1B19" stroke-opacity="0.08"/>
+  <!-- texto -->
+  <rect x="220" y="250" width="420" height="50" rx="25" fill="#1C1B19"/>
+  <rect x="220" y="340" width="584" height="38" rx="19" fill="#5E5C57"/>
+  <rect x="220" y="418" width="480" height="38" rx="19" fill="#5E5C57"/>
+  <!-- mapa: dos tarjetas unidas por una flecha -->
+  <rect x="220" y="580" width="230" height="170" rx="36" fill="#FCFCFA" stroke="#1D4ED8" stroke-width="22"/>
+  <rect x="574" y="580" width="230" height="170" rx="36" fill="#1D4ED8"/>
+  <path d="M450 665 H536" stroke="#1D4ED8" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <path d="M522 630 L560 665 L522 700" stroke="#1D4ED8" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

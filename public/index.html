@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Las notas entran por innerHTML: sin scripts inline ni on*= (comprobado), un .html ajeno no puede ejecutar JS. 'unsafe-inline' solo en estilos (style="" de las notas); data: en imágenes (fotos pegadas e iconos CSS) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'">
+<title>Nimbo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="esquema.css">
+<link rel="stylesheet" href="dictado.css">
+</head>
+<body>
+<aside>
+  <div class="lateral-top" id="lateral-top"><span class="lateral-tit">Notas</span></div>
+  <nav id="arbol" aria-label="Notas y carpetas"></nav>
+  <p id="aviso" role="alert" hidden></p>
+  <div id="tirador" class="tirador" role="separator" aria-orientation="vertical" aria-label="Ancho de la barra lateral (arrastra; doble clic para el ancho normal)" tabindex="0"></div>
+</aside>
+<main id="main">
+  <section id="sin-nada" class="vacio" hidden>
+    <p>Todavía no tienes ninguna nota.</p>
+    <button type="button" id="primera-nota" class="btn-primario">Crear tu primera nota</button>
+  </section>
+  <section id="sin-nota" class="vacio" hidden>
+    <p>Elige una nota o crea una nueva</p>
+  </section>
+  <section id="editor" hidden>
+    <div class="col"><input id="titulo" type="text" aria-label="Título de la nota" spellcheck="false" autocomplete="off"></div>
+    <div id="barra" role="toolbar" aria-label="Formato"><div class="barra-in" id="barra-in"></div><span id="estado" aria-live="polite"></span></div>
+    <div class="col"><div id="cuerpo" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto de la nota" lang="es"></div></div>
+  </section>
+</main>
+<div id="slash" class="flota" role="listbox" aria-label="Comandos" hidden></div>
+<div id="menu" class="flota" role="menu" hidden></div>
+<dialog id="confirmar" aria-labelledby="confirmar-msg">
+  <form method="dialog">
+    <p id="confirmar-msg"></p>
+    <p id="confirmar-det"></p>
+    <div class="acciones">
+      <button type="submit" value="no" autofocus>Cancelar</button>
+      <button type="submit" value="si" class="peligro">Mover a la papelera</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+<script type="module" src="dictado.js"></script>
+</body>
+</html>
