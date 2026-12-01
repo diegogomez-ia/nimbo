@@ -2,11 +2,22 @@
 
 Un documento de texto y una pizarra en el mismo sitio. Tus notas son archivos de tu ordenador.
 
+<p align="center">
+  <a href="https://github.com/diegogomez-ia/nimbo/releases/latest"><img alt="Descargar para Mac" src="https://img.shields.io/badge/Descargar_para-Mac-111111?style=for-the-badge&logo=apple&logoColor=white"></a>
+  &nbsp;
+  <a href="https://github.com/diegogomez-ia/nimbo/releases/latest"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Descargar_para-Windows-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0id2hpdGUiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI3LjUiIGhlaWdodD0iNy41Ii8+PHJlY3QgeD0iOC41IiB5PSIwIiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIvPjxyZWN0IHg9IjAiIHk9IjguNSIgd2lkdGg9IjcuNSIgaGVpZ2h0PSI3LjUiLz48cmVjdCB4PSI4LjUiIHk9IjguNSIgd2lkdGg9IjcuNSIgaGVpZ2h0PSI3LjUiLz48L3N2Zz4="></a>
+  <br>
+  <a href="https://github.com/diegogomez-ia/nimbo/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/diegogomez-ia/nimbo?label=%C3%BAltima%20versi%C3%B3n"></a>
+  <img alt="Licencia MIT" src="https://img.shields.io/github/license/diegogomez-ia/nimbo?label=licencia">
+</p>
+
 ![Nimbo](docs/captura.png)
 
 ## Descargar
-Nimbo se descarga desde la sección **Releases** de este repositorio, no desde el botón verde «Code» (ese
-botón baja el código fuente, no la app).
+Pulsa el botón de tu sistema de arriba: te lleva a la página de la última versión, en la sección
+**Releases** de este repositorio. No uses el botón verde «Code»: ese baja el código fuente, no la app.
+
+Si prefieres llegar tú:
 
 1. En esta página, en la columna de la derecha (en el móvil, al final de la página), busca **Releases** y
    pulsa la versión marcada como **Latest**:
