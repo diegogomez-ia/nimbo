@@ -5,14 +5,28 @@ Un documento de texto y una pizarra en el mismo sitio. Tus notas son archivos de
 ![Nimbo](docs/captura.png)
 
 ## Descargar
+Nimbo se descarga desde la sección **Releases** de este repositorio, no desde el botón verde «Code» (ese
+botón baja el código fuente, no la app).
 
-| Sistema | Archivo |
+1. En esta página, en la columna de la derecha (en el móvil, al final de la página), busca **Releases** y
+   pulsa la versión marcada como **Latest**:
+
+   ![Sección Releases](docs/releases.png)
+
+2. En la página de la versión, baja hasta **Assets** y descarga el archivo de tu sistema:
+
+   ![Archivos de la versión](docs/assets.png)
+
+| Sistema | Archivo que tienes que descargar |
 |---|---|
-| **Mac** (Apple Silicon: M1, M2, M3, M4…) | [**Nimbo-Mac.dmg**](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-Mac.dmg) |
-| **Windows** (64 bits) | [**Nimbo-win.zip**](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-win.zip) (dentro va `Nimbo.exe`) |
+| **Mac** (Apple Silicon: M1, M2, M3, M4…) | `Nimbo-Mac.dmg` |
+| **Windows** (64 bits) | `Nimbo-win.zip` (dentro va `Nimbo.exe`) |
 
-Los enlaces descargan siempre la última versión. También están en la sección **Releases**, en la columna
-derecha de esta página: abre la última versión y baja hasta **Assets**. Los pasos para instalar, [más abajo](#instalación).
+`Nimbo-arm64-mac.zip` es el que usa la app para actualizarse sola; no lo necesitas. «Source code» es el
+código fuente. Al lado de cada archivo verás su suma SHA-256, por si quieres comprobar que la descarga es
+la original.
+
+Después, sigue los pasos de [Instalación](#instalación).
 
 ## Por qué existe
 La hice porque no me convence ninguna herramienta de texto actual. Los editores de documentos se quedan cortos
@@ -31,10 +45,10 @@ con tarjetas, formas y flechas para hacer flujos, esquemas y mapas mentales sin 
 - **Atajos de teclado** para casi todo.
 
 ## Instalación
-Descarga el archivo de tu sistema de la [tabla de arriba](#descargar). La app no está firmada, así que el primer arranque pide un paso extra.
+Descarga el archivo de tu sistema como se explica en [Descargar](#descargar). La app no está firmada, así que el primer arranque pide un paso extra.
 
 ### Mac (Apple Silicon)
-1. Descarga [Nimbo-Mac.dmg](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-Mac.dmg).
+1. Descarga `Nimbo-Mac.dmg` de la última versión en [Releases](https://github.com/diegogomez-ia/nimbo/releases/latest).
 2. Ábrelo y arrastra Nimbo a Aplicaciones.
 3. Abre Nimbo desde Aplicaciones. macOS lo bloqueará la primera vez.
 4. Ve a Ajustes del Sistema → Privacidad y seguridad, baja hasta el aviso sobre Nimbo y pulsa **Abrir igualmente**.
@@ -47,7 +61,7 @@ Descarga el archivo de tu sistema de la [tabla de arriba](#descargar). La app no
 No hay versión para Mac con procesador Intel.
 
 ### Windows (x64)
-1. Descarga [Nimbo-win.zip](https://github.com/diegogomez-ia/nimbo/releases/latest/download/Nimbo-win.zip). No hay instalador `.exe`: `Nimbo.exe` va dentro del zip.
+1. Descarga `Nimbo-win.zip` de la última versión en [Releases](https://github.com/diegogomez-ia/nimbo/releases/latest). No hay instalador `.exe`: `Nimbo.exe` va dentro del zip.
 2. Descomprímelo en una carpeta tuya, por ejemplo dentro de Documentos. No lo pongas en Archivos de programa:
    el actualizador necesita poder escribir en esa carpeta.
 3. Abre `Nimbo.exe`.
