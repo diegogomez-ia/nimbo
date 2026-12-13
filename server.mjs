@@ -12,7 +12,10 @@ import crypto from 'node:crypto';
 const ROOT = path.resolve(process.env.APUNTES_DIR || path.join(os.homedir(), 'Desktop', 'apuntes-cursos'));
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = process.env.PORT === undefined ? 4747 : Number(process.env.PORT);
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm', '.png': 'image/png', '.mjs': 'text/javascript; charset=utf-8', '.pdf': 'application/pdf' };
+const EXT = { nota: '.html', pizarra: '.excalidraw', carpeta: '' };
+const ESCENA_VACIA = '{"type":"excalidraw","version":2,"source":"nimbo","elements":[],"appState":{},"files":{}}';
 const cmp = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 const byName = (a, b) => cmp(a.name, b.name);
 
@@ -21,26 +24,31 @@ const bad = (m = 'Ruta no válida') => new HttpError(400, m);
 
 const MAX_DEPTH = 12; // protección: tramos máximos de una ruta (carpetas + nota)
 
-// Ruta lógica "a/b/c" -> ruta real (la nota lleva .html). `nota`: el último tramo es una nota, no una carpeta.
-function resolveP(p, nota = false) {
+// Ruta lógica "a/b/c" -> ruta real (la nota lleva .html, la pizarra .excalidraw). `tipo`: 'nota' | 'pizarra' | 'carpeta' | 'pdf' (true/false = nota/carpeta). El PDF lleva la extensión en el propio nombre.
+function resolveP(p, tipo = 'carpeta') {
+  if (tipo === true) tipo = 'nota'; else if (!tipo) tipo = 'carpeta';
+  if (!(tipo in EXT) && tipo !== 'pdf') throw bad('Tipo no válido');
   if (typeof p !== 'string') throw bad();
   const parts = p.split('/');
   if (parts.length > MAX_DEPTH || parts.some((s) => !s.trim() || s.length > 200 || s.startsWith('.') || s.includes('\\') || s.includes('\0'))) throw bad();
   // Windows: caracteres prohibidos (y «a:b» = stream NTFS) y nombres de dispositivo reservados
   if (process.platform === 'win32' && parts.some((s) => /[<>:"|?*]/.test(s) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(s.trim()))) throw bad();
-  const abs = path.resolve(ROOT, ...parts.map((s, i) => (nota && i === parts.length - 1 ? s + '.html' : s)));
+  const abs = path.resolve(ROOT, ...parts.map((s, i) => (i === parts.length - 1 ? s + (EXT[tipo] ?? '') : s)));
+  if (tipo === 'pdf' && !/\.pdf$/i.test(abs)) throw bad('El nombre tiene que terminar en .pdf');
   if (!abs.startsWith(ROOT + path.sep)) throw bad();
-  return { parts, abs, nota };
+  return { parts, abs, tipo };
 }
-// Una nota y una carpeta hermanas no pueden llamarse igual (sus rutas lógicas coincidirían).
-const gemela = ({ abs, nota }) => (nota ? abs.slice(0, -5) : abs + '.html');
+// Nota, pizarra y carpeta hermanas no pueden llamarse igual (sus rutas lógicas coincidirían): rutas de los otros dos tipos.
+const gemelas = ({ abs, tipo }) => { const base = abs.slice(0, abs.length - (EXT[tipo] ?? '').length); return Object.keys(EXT).filter((t) => t !== tipo).map((t) => base + EXT[t]); };
+const hayGemela = async (r) => (await Promise.all(gemelas(r).map(exists))).some(Boolean);
 
-// Árbol recursivo: { notas: [nombres], carpetas: [{ name, notas, carpetas }] }; la raíz no lleva name.
+// Árbol recursivo: { notas: [nombres], pizarras: [nombres], carpetas: [{ name, notas, carpetas }] }; la raíz no lleva name.
 async function listTree(d = ROOT, nivel = 0) {
   const es = (await fs.readdir(d, { withFileTypes: true }).catch(() => [])).filter((e) => !e.name.startsWith('.'));
   const carpetas = [];
   if (nivel < MAX_DEPTH - 1) for (const e of es.filter((e) => e.isDirectory()).sort(byName)) carpetas.push({ name: e.name, ...(await listTree(path.join(d, e.name), nivel + 1)) });
-  return { notas: es.filter((e) => e.isFile() && e.name.endsWith('.html')).map((e) => e.name.slice(0, -5)).sort(cmp), carpetas };
+  const nombres = (ext) => es.filter((e) => e.isFile() && e.name.endsWith(ext)).map((e) => e.name.slice(0, -ext.length)).sort(cmp);
+  return { notas: nombres('.html'), pizarras: nombres('.excalidraw'), carpetas, pdfs: es.filter((e) => e.isFile() && /\.pdf$/i.test(e.name)).map((e) => e.name).sort(cmp) };
 }
 
 const exists = (p) => fs.lstat(p).then(() => true, () => false);
@@ -90,9 +98,9 @@ async function descargarModelo() {
   }
 }
 
-async function readRaw(req, max) {
+async function readRaw(req, max, grande = 'Audio demasiado grande') {
   const chunks = []; let n = 0;
-  for await (const c of req) { n += c.length; if (n > max) throw new HttpError(413, 'Audio demasiado grande'); chunks.push(c); }
+  for await (const c of req) { n += c.length; if (n > max) throw new HttpError(413, grande); chunks.push(c); }
   return Buffer.concat(chunks);
 }
 
@@ -114,43 +122,66 @@ async function dictar(req) {
   } finally { await fs.rm(tmp, { force: true }); }
 }
 
+// Fotos HEIC (iPhone) → JPEG con sips de macOS: Chromium no las sabe leer. En Windows no hay conversor del sistema.
+async function heicAJpeg(req) {
+  if (process.platform !== 'darwin') throw new HttpError(501, 'Las fotos HEIC solo se pueden abrir en Mac; pásala antes a JPG o PNG');
+  const heic = await readRaw(req, 100e6, 'Foto demasiado grande');
+  if (!heic.length) throw bad('Foto vacía');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nimbo-heic-'));
+  try {
+    const ent = path.join(dir, 'foto.heic'), sal = path.join(dir, 'foto.jpg');
+    await fs.writeFile(ent, heic);
+    await new Promise((ok, ko) => execFile('/usr/bin/sips', ['-s', 'format', 'jpeg', ent, '--out', sal], { timeout: 60e3 }, (e) => (e ? ko(e) : ok())));
+    return await fs.readFile(sal);
+  } catch (e) {
+    if (e.status) throw e;
+    throw new HttpError(415, 'No se ha podido leer esa foto HEIC');
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+}
+
 async function handleApi(req, res, url) {
   const { pathname: r } = url, m = req.method;
   const ok = (data = { ok: true }) => send(res, 200, JSON.stringify(data), 'application/json; charset=utf-8');
   if (r === '/api/dictado' && m === 'GET') return ok({ whisper: !!(await findWhisper()), modelo: await exists(MODELO_FILE), nombre: MODELO, mb: MODELO_MB, descarga });
   if (r === '/api/dictado/modelo' && m === 'POST') { if (!descarga || descarga.error) { descarga = { hecho: 0, total: 0 }; descargarModelo(); } return ok(); }
   if (r === '/api/dictado' && m === 'POST') return ok(await dictar(req));
+  if (r === '/api/heic' && m === 'POST') return send(res, 200, await heicAJpeg(req), 'image/jpeg');
   if (r === '/api/tree' && m === 'GET') return ok(await listTree());
-  if (r === '/api/note' && (m === 'GET' || m === 'PUT')) {
-    const { abs } = resolveP(url.searchParams.get('path'), true);
-    if (m === 'GET') return send(res, 200, await fs.readFile(abs, 'utf8'), MIME['.html']);
-    if (!(await exists(abs))) throw new HttpError(404, 'La nota no existe'); // las notas se crean por /api/create; no resucitar una borrada
+  if (r === '/api/info' && m === 'GET') return ok({ nombre: path.basename(ROOT) });
+  if ((r === '/api/note' || r === '/api/pizarra') && (m === 'GET' || m === 'PUT')) {
+    const pizarra = r === '/api/pizarra';
+    const { abs } = resolveP(url.searchParams.get('path'), pizarra ? 'pizarra' : 'nota');
+    if (m === 'GET') return send(res, 200, await fs.readFile(abs, 'utf8'), pizarra ? MIME['.json'] : MIME['.html']);
+    if (!(await exists(abs))) throw new HttpError(404, pizarra ? 'La pizarra no existe' : 'La nota no existe'); // se crean por /api/create; no resucitar una borrada
+    const cuerpo = await readBody(req);
+    if (pizarra) { let j; try { j = JSON.parse(cuerpo); } catch { /* j queda sin definir */ } if (j?.type !== 'excalidraw') throw bad('La pizarra no es un JSON de Excalidraw'); }
     const tmp = `${abs}.${process.pid}.${crypto.randomUUID()}.tmp`; // único: dos PUT a la vez no pueden pisarse el temporal
-    await fs.writeFile(tmp, await readBody(req));
+    await fs.writeFile(tmp, cuerpo);
     await fs.rename(tmp, abs);
     return ok();
   }
+  if (r === '/api/pdf' && m === 'GET') return send(res, 200, await fs.readFile(resolveP(url.searchParams.get('path'), 'pdf').abs), MIME['.pdf']);
   if (r === '/api/create' && m === 'POST') {
     const { tipo, path: p } = await readJson(req);
-    if (tipo !== 'nota' && tipo !== 'carpeta') throw bad('Tipo no válido');
-    const r = resolveP(p, tipo === 'nota'), abs = r.abs;
-    if (await exists(gemela(r))) throw new HttpError(409, 'Ya existe un elemento con ese nombre');
+    if (!(tipo in EXT)) throw bad('Tipo no válido');
+    const r = resolveP(p, tipo), abs = r.abs;
+    if (await hayGemela(r)) throw new HttpError(409, 'Ya existe un elemento con ese nombre');
     if (!(await fs.stat(path.dirname(abs)).then((s) => s.isDirectory(), () => false))) throw new HttpError(404, 'La carpeta de destino no existe');
-    if (tipo === 'nota') await fs.writeFile(abs, '', { flag: 'wx' }); else await fs.mkdir(abs);
+    if (tipo === 'carpeta') await fs.mkdir(abs); else await fs.writeFile(abs, tipo === 'pizarra' ? ESCENA_VACIA : '', { flag: 'wx' });
     return ok();
   }
   if (r === '/api/rename' && m === 'POST') {
     const b = await readJson(req);
-    const a = resolveP(b.from, !!b.nota), z = resolveP(b.to, !!b.nota);
+    const t = b.tipo || (b.nota ? 'nota' : 'carpeta'), a = resolveP(b.from, t), z = resolveP(b.to, t);
     if (a.parts.slice(0, -1).join('/') !== z.parts.slice(0, -1).join('/')) throw bad('Solo se puede cambiar el nombre, no la ubicación');
     if (!(await exists(a.abs))) throw new HttpError(404, 'No existe lo que quieres renombrar');
     if (a.abs.toLowerCase() !== z.abs.toLowerCase() && (await exists(z.abs))) throw new HttpError(409, 'Ya existe un elemento con ese nombre');
-    if (await exists(gemela(z))) throw new HttpError(409, 'Ya existe un elemento con ese nombre');
+    if (await hayGemela(z)) throw new HttpError(409, 'Ya existe un elemento con ese nombre');
     await fs.rename(a.abs, z.abs);
     return ok();
   }
   if (r === '/api/delete' && m === 'POST') {
-    const { abs } = resolveP(...(({ path: p, nota }) => [p, !!nota])(await readJson(req)));
+    const b = await readJson(req), { abs } = resolveP(b.path, b.tipo || (b.nota ? 'nota' : 'carpeta'));
     if (!(await exists(abs))) throw new HttpError(404, 'No existe lo que quieres borrar');
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;

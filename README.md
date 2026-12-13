@@ -50,6 +50,7 @@ con tarjetas, formas y flechas para hacer flujos, esquemas y mapas mentales sin 
   y comandos con «/».
 - **Pizarra dentro de la nota:** tarjetas, pósits, círculos, rombos y texto suelto; flechas rectas o curvas que
   se enganchan a un punto concreto de cada forma; zoom, pantalla completa, copiar y pegar.
+- **PDF:** los que guardes en tus carpetas salen en el árbol y se leen dentro de la app. Cada tipo de archivo tiene su icono.
 - **Dictado:** hablas y se escribe en la nota, transcrito en tu propio ordenador.
 - **Tus archivos:** cada nota es un `.html` normal en una carpeta tuya, como en Obsidian. Sin cuenta y sin nube.
 - **Carpetas dentro de carpetas** y una papelera: lo que borras va a `.papelera/` dentro de tu carpeta de notas, no se elimina de verdad.
@@ -146,3 +147,5 @@ compila Mac y Windows y los adjunta a una release en borrador que publicas tú.
 
 ## Licencia
 MIT. Ver [LICENSE](LICENSE).
+
+La pizarra usa el editor de código abierto Excalidraw (MIT); ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Para compilarla: `npm run build:pizarra` (los instaladores lo hacen solos).

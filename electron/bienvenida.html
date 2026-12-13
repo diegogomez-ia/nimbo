@@ -26,6 +26,17 @@
   .nota { margin: 8px 0 0; color: var(--tinta2); font-size: 12.5px; }
   #error { min-height: 20px; margin: 10px 0 0; color: var(--error); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  /* Oscuro: sigue a nativeTheme (la elección de Nimbo o la del sistema); mismos tonos que la app */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --papel: #121212; --tinta: #ECEBE8; --tinta2: #A3A19B; --acento: #8FA8FF; --borde: #2C2C31; --hover: #26262A; --error: #F97066; }
+    input, button { background: #1A1A1D; }
+    input { border-color: #3A3A40; }
+    button { border-color: #3A3A40; }
+    button:hover { background: var(--hover); }
+    button.prim { background: var(--acento); border-color: var(--acento); color: #121212; }
+    button.prim:hover { background: #A6BAFF; }
+    button.enlace, button.enlace:hover { background: none; }
+  }
 </style>
 </head>
 <body>

@@ -2,16 +2,16 @@
 .esquema {
   --es-acento: var(--acento, #1D4ED8); --es-tinta: var(--tinta, #1C1B19); --es-tinta2: var(--tinta2, #5E5C57); --es-borde: var(--borde, #E2E1DB);
   --es-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --es-sombra: 0 6px 24px rgba(28, 27, 25, .12), 0 1px 3px rgba(28, 27, 25, .08);
+  --es-sombra: var(--sombra, 0 6px 24px rgba(28, 27, 25, .12), 0 1px 3px rgba(28, 27, 25, .08));
   position: relative; width: min(1100px, calc(100vw - var(--lateral, 260px) - 96px));
-  height: 440px; margin: 1.2rem 0; background: #F6F5F1; border: 1px solid var(--es-borde); border-radius: 12px; overflow: hidden;
+  height: 440px; margin: 1.2rem 0; background: var(--es-lienzo, #F6F5F1); border: 1px solid var(--es-borde); border-radius: 12px; overflow: hidden;
   font: 14px/1.35 -apple-system, system-ui, sans-serif; color: var(--es-tinta); text-align: left;
   user-select: none; -webkit-user-select: none; cursor: default;
   isolation: isolate; /* sus capas (barra de formas, zoom) no compiten con la barra de arriba de la nota */
 }
 .es-lienzo {
   position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none;
-  background-image: radial-gradient(circle, #D6D4CC 1px, transparent 1.2px); /* el tamaño y la posición los pone esquema.js con la vista */
+  background-image: radial-gradient(circle, var(--es-punto, #D6D4CC) 1px, transparent 1.2px); /* el tamaño y la posición los pone esquema.js con la vista */
 }
 .es-lienzo:focus-visible { outline: 2px solid var(--es-acento); outline-offset: -2px; }
 .es-lienzo.panning { cursor: grabbing; }
@@ -21,7 +21,7 @@
 .es-marco { display: none; position: absolute; border: 1px solid var(--es-acento); background: color-mix(in srgb, var(--es-acento) 8%, transparent); pointer-events: none; }
 
 .es-nodo {
-  position: absolute; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; padding: 10px 12px; background: var(--fondo, #fff); color: var(--es-tinta);
+  position: absolute; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; padding: 10px 12px; background: var(--fondo, var(--es-panel, #fff)); color: var(--es-tinta);
   border: var(--bw, 1px) solid var(--bc, #D9D8D2); border-radius: 8px; cursor: grab; touch-action: none;
 }
 .es-nodo.forma-pildora { border-radius: 999px; }
@@ -43,7 +43,7 @@
 .es-nodo.editando, .es-nodo.editando .es-txt, .es-etq[contenteditable] { user-select: text; -webkit-user-select: text; }
 
 .es-tir {
-  display: none; position: absolute; width: 8px; height: 8px; box-sizing: border-box; background: #fff; border: 1.5px solid var(--es-acento);
+  display: none; position: absolute; width: 8px; height: 8px; box-sizing: border-box; background: var(--es-panel, #fff); border: 1.5px solid var(--es-acento);
   transform: scale(calc(1 / var(--z, 1))); touch-action: none;
 }
 .es-nodo.unica .es-tir { display: block; }
@@ -55,7 +55,7 @@
 .es-lienzo.rd-nesw, .es-lienzo.rd-nesw * { cursor: nesw-resize; }
 
 .es-asa {
-  position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 1.5px solid var(--es-acento);
+  position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--es-panel, #fff); border: 1.5px solid var(--es-acento);
   opacity: 0; pointer-events: none; cursor: crosshair; transition: opacity 120ms;
 }
 .es-asa[data-l="t"] { left: calc(50% - 5px); top: -6px; }
@@ -68,24 +68,24 @@
 .es-nodo.editando .es-asa, .es-nodo.arrastrando .es-asa { opacity: 0; pointer-events: none; }
 
 .es-etq {
-  position: absolute; transform: translate(-50%, -50%); min-width: 24px; padding: 1px 6px; background: #F6F5F1; border-radius: 4px;
+  position: absolute; transform: translate(-50%, -50%); min-width: 24px; padding: 1px 6px; background: var(--es-lienzo, #F6F5F1); border-radius: 4px;
   font-size: 12.5px; color: var(--es-tinta2); white-space: pre; text-align: center; cursor: pointer; outline: none;
 }
 .es-etq[contenteditable] { outline: 1px solid var(--es-acento); cursor: text; }
 
 .es-formas {
-  position: absolute; left: 10px; top: 10px; z-index: 4; display: flex; flex-direction: column; gap: 1px; padding: 2px; background: #fff;
+  position: absolute; left: 10px; top: 10px; z-index: 4; display: flex; flex-direction: column; gap: 1px; padding: 2px; background: var(--es-panel, #fff);
   border: 1px solid var(--es-borde); border-radius: 8px;
 }
 .es-zoom {
-  position: absolute; right: 10px; bottom: 16px; z-index: 4; display: flex; gap: 1px; padding: 2px; background: #fff;
+  position: absolute; right: 10px; bottom: 16px; z-index: 4; display: flex; gap: 1px; padding: 2px; background: var(--es-panel, #fff);
   border: 1px solid var(--es-borde); border-radius: 8px;
 }
 .es-zoom button, .es-formas button {
   display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: none;
   color: var(--es-tinta2); font: inherit; cursor: pointer; transition: transform 160ms var(--es-ease), background-color 120ms, color 120ms;
 }
-.es-zoom button:hover, .es-formas button:hover { background: #EFEEE9; color: var(--es-tinta); }
+.es-zoom button:hover, .es-formas button:hover { background: var(--hover, #EFEEE9); color: var(--es-tinta); }
 .es-zoom button:active, .es-formas button:active { transform: scale(0.97); }
 .es-zoom button:focus-visible, .es-formas button:focus-visible { outline: 2px solid var(--es-acento); outline-offset: 1px; }
 .es-completo-btn::before {
@@ -98,7 +98,7 @@
 .es-zoom .es-pct { min-width: 52px; font-variant-numeric: tabular-nums; }
 
 .es-alto { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; z-index: 6; cursor: ns-resize; touch-action: none; }
-.es-alto::after { content: ""; position: absolute; left: calc(50% - 18px); bottom: 3px; width: 36px; height: 3px; border-radius: 2px; background: #CFCDC6; opacity: .5; transition: opacity 120ms; }
+.es-alto::after { content: ""; position: absolute; left: calc(50% - 18px); bottom: 3px; width: 36px; height: 3px; border-radius: 2px; background: var(--scroll, #CFCDC6); opacity: .5; transition: opacity 120ms; }
 .es-alto:hover::after { opacity: 1; }
 
 /* Pequeña: cuadrada y flotante junto al texto o a una foto; sin clear para quedar al lado de la foto que la sigue */
@@ -118,3 +118,13 @@
   #cuerpo .esquema.pequena { transition: none; }
   .es-zoom button, .es-formas button, .es-asa, .es-alto::after { transition-duration: .01ms; }
 }
+
+/* Oscuro: las tarjetas y trazos con el color por defecto (blanco, tinta, gris) se oscurecen; lo que eligió el usuario se respeta */
+:root[data-tema=oscuro] .esquema { --es-borde: var(--borde); }
+:root[data-tema=oscuro] .es-nodo:is([style*="--fondo: #FFFFFF"], [style*="--fondo: transparent"]) .es-txt[style*="color: rgb(28, 27, 25)"] { color: var(--tinta) !important; }
+:root[data-tema=oscuro] .es-nodo[style*="--fondo: #FFFFFF"] { --fondo: #24242A !important; }
+:root[data-tema=oscuro] .es-nodo[style*="--fondo: #FFFFFF"][style*="--bc: color-mix"] { --bc: #3E3E46 !important; }
+:root[data-tema=oscuro] .es-svg [stroke="#5E5C57" i] { stroke: #A3A19B; }
+:root[data-tema=oscuro] .es-svg [fill="#5E5C57" i] { fill: #A3A19B; }
+:root[data-tema=oscuro] .es-svg [stroke="#1D4ED8" i] { stroke: var(--acento); }
+:root[data-tema=oscuro] .es-svg [fill="#1D4ED8" i] { fill: var(--acento); }

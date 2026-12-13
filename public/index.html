@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Las notas entran por innerHTML: sin scripts inline ni on*= (comprobado), un .html ajeno no puede ejecutar JS. 'unsafe-inline' solo en estilos (style="" de las notas); data: en imágenes (fotos pegadas e iconos CSS) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self'">
 <title>Nimbo</title>
 <link rel="icon" href="data:,">
+<script src="tema-inicial.js"></script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="esquema.css">
 <link rel="stylesheet" href="dictado.css">
@@ -16,6 +17,7 @@
   <div class="lateral-top" id="lateral-top"><span class="lateral-tit">Notas</span></div>
   <nav id="arbol" aria-label="Notas y carpetas"></nav>
   <p id="aviso" role="alert" hidden></p>
+  <div id="boveda" class="lateral-pie"></div>
   <div id="tirador" class="tirador" role="separator" aria-orientation="vertical" aria-label="Ancho de la barra lateral (arrastra; doble clic para el ancho normal)" tabindex="0"></div>
 </aside>
 <main id="main">
@@ -29,7 +31,7 @@
   <section id="editor" hidden>
     <div class="col"><input id="titulo" type="text" aria-label="Título de la nota" spellcheck="false" autocomplete="off"></div>
     <div id="barra" role="toolbar" aria-label="Formato"><div class="barra-in" id="barra-in"></div><span id="estado" aria-live="polite"></span></div>
-    <div class="col"><div id="cuerpo" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto de la nota" lang="es"></div></div>
+    <div class="col" id="col-cuerpo"><div id="cuerpo" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto de la nota" lang="es"></div></div>
   </section>
 </main>
 <div id="slash" class="flota" role="listbox" aria-label="Comandos" hidden></div>

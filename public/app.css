@@ -2,10 +2,20 @@
   --papel: #FCFCFA; --barra: #F3F2EE; --tinta: #1C1B19; --tinta2: #5E5C57; --acento: #1D4ED8;
   --hover: #E8E7E1; --borde: #E2E1DB; --error: #B42318; --scroll: #CFCDC6;
   --sombra: 0 6px 24px rgba(28, 27, 25, .12), 0 1px 3px rgba(28, 27, 25, .08);
+  --flota: var(--papel); --ctl: var(--borde); --prim-hover: #3a3835; --velo: rgba(28, 27, 25, .25); --marca-activa: #F5C842; --es-lienzo: #F6F5F1; --es-punto: #D6D4CC; --es-panel: #fff;
   --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --serif: "Iowan Old Style", Charter, Georgia, serif;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
+/* Oscuro: cálido y neutro; --papel = fondo oscuro del lienzo de Excalidraw (#121212), así la franja del título y la pizarra se funden. Se separa con borde y luminosidad, no con sombra. */
+:root[data-tema=oscuro] {
+  color-scheme: dark;
+  --papel: #121212; --barra: #1A1A1D; --tinta: #ECEBE8; --tinta2: #A3A19B; --acento: #8FA8FF;
+  --hover: #26262A; --borde: #2C2C31; --error: #F97066; --scroll: #3A3A40;
+  --sombra: 0 0 0 1px #34343A, 0 8px 28px rgba(0, 0, 0, .55);
+  --flota: #1F1F23; --ctl: #78777F; --prim-hover: #D4D3CF; --velo: rgba(0, 0, 0, .6); --marca-activa: #B8921A; --es-lienzo: #17171A; --es-punto: #34343A; --es-panel: #1F1F23;
+}
+:root[data-tema=claro] { color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid-template-columns: var(--lateral, 260px) 1fr; transition: grid-template-columns 160ms var(--ease); background: var(--papel); color: var(--tinta); font: 13.5px/1.4 var(--ui); caret-color: var(--acento); }
@@ -34,7 +44,7 @@ body.plegada .mini.mostrar { display: grid; }
 #arbol ul { list-style: none; margin: 0; padding: 0; }
 .row { display: flex; align-items: center; gap: 2px; height: 28px; border-radius: 6px; padding-right: 4px; }
 .row { padding-left: calc(2px + var(--d, 0) * 14px); }
-.row.nota { padding-left: calc(24px + var(--d, 0) * 14px); }
+.row:not(.carpeta) { padding-left: calc(24px + var(--d, 0) * 14px); } /* el hueco de la flecha: los iconos quedan en columna */
 .row .nombre { flex: 1; min-width: 0; text-align: left; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row.carpeta .nombre { font-weight: 600; }
 .row .nombre, .row .mini { transition: background-color 120ms, color 120ms, transform 160ms var(--ease), opacity 120ms; }
@@ -65,7 +75,7 @@ main { overflow: auto; min-width: 0; min-height: 0; }
 .vacio { height: 100%; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--tinta2); font-size: 15px; }
 .vacio p { margin: 0; }
 .btn-primario { background: var(--tinta); color: var(--papel); padding: 8px 14px; font-weight: 500; }
-@media (hover: hover) and (pointer: fine) { .btn-primario:hover { background: #3a3835; } }
+@media (hover: hover) and (pointer: fine) { .btn-primario:hover { background: var(--prim-hover); } }
 #titulo { display: block; width: 100%; margin: 56px 0 18px; border: 0; background: none; outline: none; font: 600 34px/1.2 var(--serif); letter-spacing: -0.01em; color: var(--tinta); caret-color: var(--acento); padding: 0; border-radius: 4px; }
 #titulo:focus-visible { outline-offset: 6px; }
 #barra { position: sticky; top: 0; z-index: 6; /* por encima de pizarras y del marco y la barrita de las fotos al subir */ background: var(--papel); border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 12px; padding: 8px 20px; }
@@ -79,7 +89,7 @@ main { overflow: auto; min-width: 0; min-height: 0; }
 .tb[aria-expanded="true"] { background: var(--hover); }
 @media (hover: hover) and (pointer: fine) { .tb:hover { background: var(--hover); } }
 .dd { position: relative; display: flex; }
-.flota { position: absolute; z-index: 5; background: var(--papel); border-radius: 8px; box-shadow: var(--sombra); padding: 6px; animation: entra 150ms ease-out; }
+.flota { position: absolute; z-index: 5; background: var(--flota); border-radius: 8px; box-shadow: var(--sombra); padding: 6px; animation: entra 150ms ease-out; }
 [hidden] { display: none !important; }
 #menu, #slash { position: fixed; transform-origin: top left; min-width: 190px; }
 .dd .flota { top: calc(100% + 6px); left: 0; transform-origin: top left; }
@@ -122,25 +132,25 @@ main { overflow: auto; min-width: 0; min-height: 0; }
 #cuerpo p { margin: 0 0 .6em; }
 
 /* Cuadro de confirmar */
-dialog { border: 0; border-radius: 10px; padding: 18px 20px; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); width: 340px; animation: entra 150ms ease-out; }
-dialog::backdrop { background: rgba(28, 27, 25, .25); }
+dialog { border: 0; border-radius: 10px; padding: 18px 20px; background: var(--flota); color: var(--tinta); box-shadow: var(--sombra); width: 340px; animation: entra 150ms ease-out; }
+dialog::backdrop { background: var(--velo); }
 dialog p { margin: 0 0 6px; }
 #confirmar-msg { font-weight: 600; font-size: 14px; }
 #confirmar-det { color: var(--tinta2); }
 .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .acciones button { padding: 7px 12px; }
 .acciones .peligro { background: var(--tinta); color: var(--papel); }
-@media (hover: hover) and (pointer: fine) { .acciones button:not(.peligro):hover { background: var(--hover); } .acciones .peligro:hover { background: #3a3835; } }
+@media (hover: hover) and (pointer: fine) { .acciones button:not(.peligro):hover { background: var(--hover); } .acciones .peligro:hover { background: var(--prim-hover); } }
 
 /* Barra de formato */
 .tb { position: relative; }
 .tb.sel { width: auto; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; }
 .tb.sel .txt { min-width: 74px; text-align: left; white-space: nowrap; }
 .tb.flecha { width: 18px; margin-left: -4px; }
-.barrita { position: absolute; left: 7px; right: 7px; bottom: 3px; height: 3px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(28, 27, 25, .15); }
+.barrita { position: absolute; left: 7px; right: 7px; bottom: 3px; height: 3px; border-radius: 1px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 18%, transparent); }
 .tb:has(.barrita) svg { margin-top: -3px; }
 .tam { display: flex; align-items: center; gap: 2px; }
-.tam input, .enlace input { height: 28px; border: 1px solid var(--borde); border-radius: 6px; background: var(--papel); font: inherit; color: var(--tinta); padding: 0 8px; }
+.tam input, .enlace input { height: 28px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--papel); font: inherit; color: var(--tinta); padding: 0 8px; }
 .tam input { width: 40px; text-align: center; padding: 0; }
 .enlace { display: flex; gap: 6px; padding: 2px; }
 .enlace input { width: 240px; }
@@ -152,23 +162,23 @@ dialog p { margin: 0 0 6px; }
 .rejilla, .recientes { display: grid; grid-template-columns: repeat(10, 20px); gap: 2px; padding: 4px 6px; }
 .recientes { grid-template-columns: repeat(10, 20px); }
 .muestra { width: 20px; height: 20px; border-radius: 0; }
-.muestra.clara { box-shadow: inset 0 0 0 1px rgba(28, 27, 25, .14); }
+.muestra.clara { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 18%, transparent); }
 .muestra.elegida { outline: 2px solid var(--acento); outline-offset: 1px; }
 .personal { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; }
 .personal input[type="color"] { width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; }
-.personal .hex { width: 84px; height: 24px; margin-left: auto; padding: 0 6px; border: 1px solid var(--borde); border-radius: 4px; background: var(--papel); color: var(--tinta); font: 13px/1 ui-monospace, Menlo, monospace; cursor: text; }
+.personal .hex { width: 84px; height: 24px; margin-left: auto; padding: 0 6px; border: 1px solid var(--ctl); border-radius: 4px; background: var(--papel); color: var(--tinta); font: 13px/1 ui-monospace, Menlo, monospace; cursor: text; }
 .personal .hex[aria-invalid="true"] { border-color: var(--error); }
 .personal input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .personal input[type="color"]::-webkit-color-swatch { border: 1px solid var(--borde); border-radius: 0; }
 .simbolos { display: grid; grid-template-columns: repeat(8, 32px); gap: 2px; padding: 2px 6px; }
 .simbolo { height: 32px; font: 18px var(--ui); text-align: center; }
 .rejilla-tabla { display: grid; grid-template-columns: repeat(10, 18px); gap: 3px; padding: 2px 8px 6px; }
-.rejilla-tabla button { width: 18px; height: 18px; border: 1px solid var(--scroll); border-radius: 3px; background: var(--papel); }
+.rejilla-tabla button { width: 18px; height: 18px; border: 1px solid var(--ctl); border-radius: 3px; background: var(--papel); }
 .rejilla-tabla button.on { background: color-mix(in srgb, var(--acento) 18%, transparent); border-color: var(--acento); }
 .rejilla-tabla button:focus-visible { outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .rejilla-tabla:hover button:focus-visible { outline: none; } } /* con el ratón manda lo marcado, no el foco */
 .rejilla-tabla button:active { transform: none; }
-@media (hover: hover) and (pointer: fine) { .simbolo:hover, .enlace button:hover { background: var(--hover); } .enlace button:hover { background: #3a3835; } }
+@media (hover: hover) and (pointer: fine) { .simbolo:hover, .enlace button:hover { background: var(--hover); } .enlace button:hover { background: var(--prim-hover); } }
 
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
@@ -182,7 +192,7 @@ dialog p { margin: 0 0 6px; }
 .etiq-ctx { color: var(--tinta2); padding: 0 4px; white-space: nowrap; align-self: center; }
 
 /* Ayuda de atajos (⌘'), ir a una nota (⌘O) y buscar en la nota (⌘F). Lo que abre el teclado va sin animación (.sin-anim). */
-.ayuda-btn { width: 24px; height: 24px; color: var(--tinta2); border: 1px solid var(--borde); border-radius: 50%; }
+.ayuda-btn { width: 24px; height: 24px; color: var(--tinta2); border: 1px solid var(--ctl); border-radius: 50%; }
 .ayuda-btn .letra { font: 600 12px var(--ui); }
 kbd { display: inline-block; min-width: 20px; padding: 1px 6px; text-align: center; font: 12px/1.5 var(--ui); font-variant-numeric: tabular-nums; background: var(--barra); border: 1px solid var(--borde); border-radius: 4px; }
 #ayuda { width: min(920px, calc(100vw - 48px)); max-height: 82vh; overflow: auto; padding: 22px 26px; }
@@ -203,13 +213,13 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; text-align: cent
 #ir .nom { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 #ir .carp { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; color: var(--tinta2); font-size: 12.5px; }
 #ir .ninguna { margin: 0; padding: 16px; color: var(--tinta2); }
-.buscar { position: absolute; top: calc(100% + 8px); right: 20px; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; background: var(--papel); border-radius: 10px; box-shadow: var(--sombra); }
+.buscar { position: absolute; top: calc(100% + 8px); right: 20px; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; background: var(--flota); border-radius: 10px; box-shadow: var(--sombra); }
 .buscar:focus-within { outline: 2px solid var(--acento); outline-offset: 1px; }
 .buscar input { width: 190px; height: 28px; border: 0; background: none; font: inherit; color: var(--tinta); outline: none; }
 .buscar .cuenta { min-width: 66px; padding: 0 6px; text-align: right; color: var(--tinta2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .buscar .tb { width: 26px; height: 26px; }
 ::highlight(buscar) { background: color-mix(in srgb, var(--acento) 20%, transparent); }
-::highlight(buscar-actual) { background: #F5C842; color: var(--tinta); }
+::highlight(buscar-actual) { background: var(--marca-activa); color: #1C1B19; }
 /* Letras y párrafo (como en Word) */
 .flota.largo { max-height: min(440px, 65vh); overflow: auto; }
 .tb.sel .txt { max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
@@ -237,3 +247,43 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; text-align: cent
 body.arrastrando-img, body.arrastrando-img * { cursor: grabbing !important; user-select: none; }
 .guia-img { position: fixed; z-index: 6; width: 2px; background: var(--acento); border-radius: 1px; pointer-events: none; }
 #menu, #slash { z-index: 8; } /* menús del botón derecho y de «/»: encima de la barra de arriba */
+
+/* Pizarras en el árbol, menú «Nuevo» y selector de bóveda */
+.row .ico { display: grid; place-items: center; width: 22px; height: 22px; flex: none; color: var(--tinta2); }
+.row.pdf .ico { color: var(--error); }
+.row.activa .ico { color: var(--acento); }
+#menu .opcion { align-items: center; gap: 10px; }
+#menu .atajo { margin-left: 18px; }
+#menu .opcion .ico, #menu .opcion .marca { display: grid; place-items: center; flex: none; color: var(--tinta2); }
+#menu .opcion .txt { flex: 1; }
+#menu .opcion:focus-visible { outline: none; background: var(--hover); box-shadow: inset 0 0 0 2px var(--acento); }
+#menu .opcion[aria-checked="true"] .txt { font-weight: 600; }
+.lateral-pie { display: flex; align-items: center; gap: 4px; padding: 6px 8px 10px; border-top: 1px solid var(--borde); }
+.boveda-nombre { flex: 1; min-width: 0; padding: 6px 8px; color: var(--tinta2); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tema-btn { display: flex; align-items: center; gap: 6px; flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--ctl); border-radius: 999px; color: var(--tinta2); font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .tema-btn:hover { background: var(--hover); color: var(--tinta); } }
+.boveda-btn { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 6px 8px; font-weight: 600; color: var(--tinta2); text-align: left; }
+.boveda-btn .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boveda-btn[aria-expanded="true"] { background: var(--hover); color: var(--tinta); }
+@media (hover: hover) and (pointer: fine) { .boveda-btn:hover { background: var(--hover); color: var(--tinta); } }
+#editor.con-pizarra { display: flex; flex-direction: column; height: 100%; }
+#editor.con-pizarra .col { flex: none; }
+#editor.con-pizarra #titulo { margin: 28px 0 14px; }
+.plegar-titulo { display: none; }
+#editor.con-pizarra .col:first-child { display: flex; align-items: center; gap: 8px; max-width: none; } /* a todo el ancho: la flecha queda en la esquina */
+#editor.con-pizarra #titulo { flex: 1; min-width: 0; }
+#editor.con-pizarra .plegar-titulo { display: grid; width: 28px; height: 28px; border-radius: 6px; }
+#editor.con-pizarra .plegar-titulo:hover { background: var(--barra); color: var(--tinta); }
+#editor.con-pizarra.titulo-oculto #titulo { display: none; }
+.tema-pizarra { display: none; }
+#editor.con-pizarra .tema-pizarra { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 999px; background: var(--papel); color: var(--tinta); font: 500 13px var(--ui); cursor: pointer; flex: none; }
+#editor.con-pizarra .tema-pizarra:hover { background: var(--hover); }
+#editor.con-pizarra.titulo-oculto .col:first-child { justify-content: flex-end; padding-block: 2px; }
+#marco-pizarra { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--papel); }
+
+/* Oscuro: lo que lleva color fijo en la nota o en un SVG */
+:root[data-tema=oscuro] #cuerpo ul.tareas > li[data-hecho="true"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+/* Texto «por defecto» guardado con su color explícito (#1C1B19): en oscuro vuelve a la tinta; los colores elegidos se respetan */
+:root[data-tema=oscuro] #cuerpo :is([style^="color: rgb(28, 27, 25)"], [style*="; color: rgb(28, 27, 25)"], font[color="#1C1B19" i]):not([style*="background-color"], .esquema *) { color: var(--tinta) !important; }
+/* Resaltado: fondo claro, así que el texto encima sigue oscuro (si lleva su propio color, ese manda) */
+:root[data-tema=oscuro] #cuerpo :is([style^="background-color"], [style*="; background-color"]):not([style*="transparent"]):not(.esquema) { color: #1C1B19; }

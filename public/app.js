@@ -1,3 +1,4 @@
+import { esHeic, sinHeic } from './heic.js';
 import { insertarEsquema, montarEsquemas, htmlParaGuardar, cargarEsquema } from './esquema.js';
 import { hexDe } from './esquema-modelo.js';
 const $ = (s) => document.querySelector(s);
@@ -9,7 +10,7 @@ const store = {
 };
 const svg = (d, z = 18) => `<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
-let tree = { notas: [], carpetas: [] }, current = null, dirty = false, timer = 0, creating = null, renaming = null;
+let tree = { notas: [], pizarras: [], pdfs: [], carpetas: [] }, current = null, kind = 'nota', marco = null, dirty = false, timer = 0, creating = null, renaming = null;
 let expanded = new Set(store.get('abiertos', []));
 const cuerpo = $('#cuerpo'), titulo = $('#titulo'), estado = $('#estado');
 
@@ -31,18 +32,23 @@ function aviso(msg) {
   clearTimeout(aviso.t); if (msg) aviso.t = setTimeout(() => aviso(''), 6000);
 }
 function status(txt, err) { estado.textContent = txt; estado.classList.toggle('error', !!err); }
+const info = JSON.parse(await api('GET', '/api/info').catch(() => '{}')); // nombre de la bóveda (carpeta de apuntes)
+const CLAVE_ULTIMA = 'ultima2:' + (info.nombre || ''); // por bóveda: el puerto es fijo y localStorage se comparte entre todas
 
 /* ---------- Árbol ---------- */
 async function loadTree() {
   try { tree = JSON.parse(await api('GET', '/api/tree')); } catch (e) { aviso('No se pudo leer las notas: ' + e.message); return; }
   renderTree(); updateMain();
 }
+addEventListener('focus', () => { if (!creating && !renaming) loadTree(); });
 
 function updateMain() {
-  const vacio = !tree.notas.length && !tree.carpetas.length;
+  const vacio = !tree.notas.length && !tree.pizarras?.length && !tree.pdfs?.length && !tree.carpetas.length;
   $('#sin-nada').hidden = !vacio;
   $('#sin-nota').hidden = vacio || !!current;
   $('#editor').hidden = !current;
+  $('#editor').classList.toggle('con-pizarra', kind !== 'nota');
+  $('#barra').hidden = $('#col-cuerpo').hidden = kind !== 'nota'; // en una pizarra o un PDF solo queda el título
 }
 
 const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -68,29 +74,30 @@ function newInput(tipo, parent, depth) {
   const li = el('li', 'nuevo'); li.style.setProperty('--d', depth);
   const st = creating;
   const cancel = () => { if (creating === st) { creating = null; renderTree(); } };
-  li.append(inlineInput('', { carpeta: 'Nombre de la carpeta', nota: 'Nombre de la nota' }[tipo], (v) => {
+  li.append(inlineInput('', { carpeta: 'Nombre de la carpeta', nota: 'Nombre de la nota', pizarra: 'Nombre de la pizarra' }[tipo], (v) => {
     creating = null; doCreate(tipo, parent, v);
   }, cancel));
   return li;
 }
 
 function node(kind, path, name, kids, depth) {
-  const isNota = kind === 'nota';
-  const li = el('li'), row = el('div', 'row ' + kind + (path === current ? ' activa' : ''));
+  const isNota = kind !== 'carpeta'; // hoja del árbol: nota, pizarra o PDF
+  const li = el('li'), row = el('div', 'row ' + kind + (path === current && kind === kindActual() ? ' activa' : ''));
   row.style.setProperty('--d', depth);
   const open = expanded.has(path);
   if (!isNota) {
     const c = miniBtn('chev', (open ? 'Plegar ' : 'Desplegar ') + name, 'M9 6l6 6-6 6', () => toggle(path));
     c.setAttribute('aria-expanded', open); row.append(c);
   }
+  const ico = el('span', 'ico'); ico.innerHTML = svg({ carpeta: ICON_CARPETA, nota: ICON_NOTA, pizarra: ICON_PIZARRA, pdf: ICON_PDF }[kind], 16); row.append(ico);
   if (renaming && renaming.path === path && renaming.kind === kind) {
     const st = renaming;
     row.append(inlineInput(name, 'Nuevo nombre', (v) => { renaming = null; renderTree(); doRename(path, v, kind); },
       () => { if (renaming === st) { renaming = null; renderTree(); } }));
   } else {
     const n = el('button', 'nombre'); n.type = 'button'; n.textContent = name;
-    if (path === current) n.setAttribute('aria-current', 'true');
-    n.addEventListener('click', () => (isNota ? openNote(path) : toggle(path)));
+    if (path === current && kind === kindActual()) n.setAttribute('aria-current', 'true');
+    n.addEventListener('click', () => (isNota ? abrirElemento(path, kind) : toggle(path)));
     n.addEventListener('dblclick', () => startRename(path, kind));
     n.addEventListener('keydown', (e) => { if (e.key === 'F2') startRename(path, kind); });
     row.append(n);
@@ -106,19 +113,24 @@ function node(kind, path, name, kids, depth) {
   return li;
 }
 
-// «+» que abre el menú de crear dentro de `parent` ('' = raíz)
+const ICON_PIZARRA = 'M3 4h18M5 4v10h14V4M12 14v3M8 20l4-3 4 3';
+const ICON_NOTA = 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', ICON_CARPETA = 'M3 6h6l2 2h10v11H3z', ICON_CHECK = 'M5 12.5l4.5 4.5L19 7';
+const ICON_PDF = 'M12 7C10 5.5 7 5 4 5.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 7v13';
+// «+» que abre el menú «Nuevo» (nota, pizarra, carpeta) dentro de `parent` ('' = raíz)
 function botonAnadir(parent, name) {
-  const b = miniBtn('add', name ? 'Añadir a ' + name : 'Añadir a la raíz', 'M12 5v14M5 12h14', () => {
+  const b = miniBtn('add abre-menu', name ? 'Añadir a ' + name : 'Nuevo', 'M12 5v14M5 12h14', () => {
     const r = b.getBoundingClientRect();
-    showMenu(r.left, r.bottom + 4, [['Nueva nota', () => startCreate('nota', parent)], ['Nueva carpeta', () => startCreate('carpeta', parent)]]);
+    showMenu(r.left, r.bottom + 4, [['Nota', () => startCreate('nota', parent), { icono: ICON_NOTA }], ['Pizarra', () => startCreate('pizarra', parent), { icono: ICON_PIZARRA }], ['Carpeta', () => startCreate('carpeta', parent), { icono: ICON_CARPETA }]], { disparador: b });
   });
-  b.setAttribute('aria-haspopup', 'menu'); return b;
+  b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); return b;
 }
 
 function renderTree() {
   const rama = (n, pref, d) => [
     ...n.carpetas.map((c) => node('carpeta', pref + c.name, c.name, rama(c, pref + c.name + '/', d + 1), d)),
     ...n.notas.map((x) => node('nota', pref + x, x, null, d)),
+    ...(n.pizarras || []).map((x) => node('pizarra', pref + x, x, null, d)),
+    ...(n.pdfs || []).map((x) => node('pdf', pref + x, x, null, d)),
   ];
   const ul = el('ul');
   rama(tree, '', 0).forEach((k) => ul.append(k));
@@ -139,47 +151,72 @@ async function doCreate(tipo, parent, name) {
   const p = parent ? parent + '/' + name : name;
   try { await api('POST', '/api/create', { tipo, path: p }); } catch (e) { aviso(e.message); renderTree(); return; }
   await loadTree();
-  if (tipo === 'nota') { await openNote(p); cuerpo.focus(); }
+  if (tipo === 'nota') { await abrirElemento(p, 'nota'); cuerpo.focus(); }
+  else if (tipo === 'pizarra') await abrirElemento(p, 'pizarra');
 }
 
 function remap(from, to) {
   const re = (p) => (p === from || p.startsWith(from + '/') ? to + p.slice(from.length) : p);
   if (current) current = re(current);
   expanded = new Set([...expanded].map(re)); store.set('abiertos', [...expanded]);
-  const last = store.get('ultima', null); if (last) store.set('ultima', re(last));
+  const last = store.get(CLAVE_ULTIMA, null); if (last) store.set(CLAVE_ULTIMA, { ...last, path: re(last.path) });
 }
 
-async function doRename(from, name, kind = 'nota') {
+async function doRename(from, name, tipo = 'nota') {
   name = name.trim();
+  if (tipo === 'pdf' && name && !/\.pdf$/i.test(name)) name += '.pdf';
   if (!name || name === base(from)) return false;
-  if (!await flush()) return false;
+  if (!await guardado()) return false;
   const to = [...from.split('/').slice(0, -1), name].join('/');
-  try { await api('POST', '/api/rename', { from, to, nota: kind === 'nota' }); } catch (e) { aviso(e.message); return false; }
-  remap(from, to); await loadTree();
+  try { await api('POST', '/api/rename', { from, to, tipo }); } catch (e) { aviso(e.message); return false; }
+  const antes = current; remap(from, to); await loadTree();
+  if (kind === 'pizarra' && current !== antes) montarMarco(current, kind); // la ruta cambió: el marco guarda con la nueva
   if (current) titulo.value = base(current);
   return true;
 }
 
 /* ---------- Menú contextual y confirmación ---------- */
 const menu = $('#menu');
-function hideMenu() { menu.hidden = true; }
+let disparador = null; // botón que abrió el menú: recupera el foco al cerrar con Esc
+function hideMenu(foco) {
+  menu.hidden = true;
+  disparador?.setAttribute('aria-expanded', 'false'); if (foco) disparador?.focus(); disparador = null;
+}
 const menuNodo = (path, kind) => [['Renombrar', () => startRename(path, kind)], ['Mover a la papelera', () => trash(path, kind)]];
-function showMenu(x, y, items) {
+// items: [texto, fn, { atajo, off, icono, marcada }] o null (separador). `disparador`: botón que lo abre; `arriba`: y es el borde inferior y se abre hacia arriba.
+function showMenu(x, y, items, { disparador: d = null, arriba = false } = {}) {
+  hideMenu(); disparador = d; d?.setAttribute('aria-expanded', 'true');
   menu.replaceChildren();
   for (const it of items) {
     if (!it) { menu.append(el('hr', 'sep')); continue; } // null = separador
-    const [txt, fn, { atajo, off } = {}] = it;
-    const b = el('button', 'opcion'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = txt; b.disabled = !!off;
+    const [txt, fn, { atajo, off, icono, marcada } = {}] = it;
+    const b = el('button', 'opcion'); b.type = 'button'; b.setAttribute('role', marcada === undefined ? 'menuitem' : 'menuitemradio'); b.disabled = !!off;
+    if (marcada !== undefined) b.setAttribute('aria-checked', String(marcada));
+    if (icono) { const i = el('span', 'ico'); i.innerHTML = svg(icono, 16); b.append(i); }
+    const t = el('span', 'txt'); t.textContent = txt; b.append(t);
     if (atajo) { const k = el('span', 'atajo'); k.textContent = atajo; b.append(k); }
+    if (marcada) { const k = el('span', 'marca'); k.innerHTML = svg(ICON_CHECK, 14); b.append(k); }
     noBlur(b); b.addEventListener('click', () => { hideMenu(); fn(); }); menu.append(b);
   }
   menu.hidden = false;
   menu.style.left = Math.min(x, innerWidth - menu.offsetWidth - 8) + 'px';
-  menu.style.top = Math.min(y, innerHeight - menu.offsetHeight - 8) + 'px';
+  menu.style.top = Math.max(8, Math.min(arriba ? y - menu.offsetHeight : y, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelector('button:not(:disabled)')?.focus();
 }
-document.addEventListener('click', (e) => { if (!menu.contains(e.target) && !e.target.closest('.add')) hideMenu(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideMenu(); closePanels(); } });
+// Flechas, Inicio/Fin y Tab dentro del menú; Esc lo cierra y devuelve el foco
+menu.addEventListener('keydown', (e) => {
+  const bs = [...menu.querySelectorAll('button:not(:disabled)')], i = bs.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') bs[(i + 1) % bs.length]?.focus();
+  else if (e.key === 'ArrowUp') bs[(i - 1 + bs.length) % bs.length]?.focus();
+  else if (e.key === 'Home') bs[0]?.focus();
+  else if (e.key === 'End') bs.at(-1)?.focus();
+  else if (e.key === 'Escape') { hideMenu(true); closePanels(); }
+  else if (e.key === 'Tab') hideMenu(true);
+  else return;
+  e.preventDefault(); e.stopPropagation();
+});
+document.addEventListener('click', (e) => { if (!menu.contains(e.target) && !e.target.closest('.abre-menu')) hideMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideMenu(true); closePanels(); } });
 
 function confirmar(msg, det, si = 'Mover a la papelera') {
   const d = $('#confirmar'); $('#confirmar-msg').textContent = msg; $('#confirmar-det').textContent = det; d.querySelector('.peligro').textContent = si;
@@ -187,24 +224,75 @@ function confirmar(msg, det, si = 'Mover a la papelera') {
 }
 
 async function trash(path, kind) {
-  const carpeta = kind !== 'nota';
+  const carpeta = kind === 'carpeta';
   if (!await confirmar(`¿Mover «${base(path)}» a la papelera?`,
     carpeta ? 'Se moverá con todo lo que contiene. Seguirá en la carpeta .papelera de tus apuntes.' : 'Seguirá en la carpeta .papelera de tus apuntes.')) return;
-  if (!await flush()) return;
-  try { await api('POST', '/api/delete', { path, nota: kind === 'nota' }); } catch (e) { aviso(e.message); return; }
-  if (current && (current === path || current.startsWith(path + '/'))) { current = null; store.set('ultima', null); }
+  if (!await guardado()) return;
+  try { await api('POST', '/api/delete', { path, tipo: kind }); } catch (e) { aviso(e.message); return; }
+  if (current && (current === path || current.startsWith(path + '/'))) { current = null; quitarPizarra(); store.set(CLAVE_ULTIMA, null); }
   await loadTree();
 }
 
 /* ---------- Notas y autoguardado ---------- */
+const kindActual = () => (current ? kind : null);
+const abrirElemento = (path, tipo) => (tipo === 'nota' ? openNote(path) : abrirMarco(path, tipo));
+// En una pizarra el título se puede plegar (queda una franja fina con la flecha para recuperarlo); se recuerda entre arranques.
+const plegar = el('button', 'mini plegar-titulo'); plegar.type = 'button';
+function pintarPlegar() {
+  const oculto = store.get('titulo-oculto') === true, txt = oculto ? 'Mostrar título' : 'Ocultar título';
+  $('#editor').classList.toggle('titulo-oculto', oculto); plegar.setAttribute('aria-expanded', String(!oculto));
+  plegar.title = txt; plegar.setAttribute('aria-label', txt); plegar.innerHTML = svg(oculto ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6', 16);
+}
+plegar.onclick = () => { store.set('titulo-oculto', store.get('titulo-oculto') !== true); pintarPlegar(); };
+titulo.parentElement.append(plegar); pintarPlegar();
+// Tema global: la elección (store «tema») manda sobre el sistema; data-tema en <html> lo pone antes tema-inicial.js (sin destello).
+const SOL = 'M12 3v2M12 19v2M5 5l1.4 1.4M17.6 17.6L19 19M3 12h2M19 12h2M5 19l1.4-1.4M17.6 6.4L19 5M12 8a4 4 0 100 8 4 4 0 000-8z', LUNA = 'M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z';
+const sistemaOscuro = matchMedia('(prefers-color-scheme: dark)'), temaElegido = () => { const t = store.get('tema', null); return t === 'oscuro' || t === 'claro' ? t : null; };
+let tema = temaElegido() ?? (sistemaOscuro.matches ? 'oscuro' : 'claro');
+const botonTema = el('button', 'tema-pizarra'), botonGlobal = el('button', 'tema-btn'); // el de la franja de la pizarra y el del pie de la barra lateral
+for (const b of [botonTema, botonGlobal]) { b.type = 'button'; b.setAttribute('aria-label', 'Modo oscuro'); b.onclick = () => ponerTema(tema === 'oscuro' ? 'claro' : 'oscuro'); }
+function pintarBotones() {
+  const o = tema === 'oscuro', ico = svg(o ? SOL : LUNA, 16);
+  botonTema.innerHTML = ico + `<span>${o ? 'Modo claro' : 'Modo oscuro'}</span>`; botonGlobal.innerHTML = ico + `<span>${o ? 'Modo claro' : 'Modo oscuro'}</span>`;
+  for (const b of [botonTema, botonGlobal]) { b.setAttribute('aria-pressed', String(o)); b.title = o ? 'Modo oscuro activado: pulsa para poner toda la app en claro' : 'Pulsa para poner toda la app en oscuro'; }
+}
+// elegido=false: sigue al sistema y no se guarda. El mismo tema que ya hay no hace nada (evita el bucle con la pizarra).
+function ponerTema(t, elegido = true) {
+  if (t !== 'oscuro' && t !== 'claro') return;
+  if (elegido) { store.set('tema', t); window.nimbo?.tema?.(t); }
+  if (t === tema && document.documentElement.dataset.tema === t) return;
+  tema = t; document.documentElement.dataset.tema = t; pintarBotones();
+  marco?.contentWindow.postMessage({ nimbo: 'poner-tema', tema: t === 'oscuro' ? 'dark' : 'light' }, location.origin);
+}
+document.documentElement.dataset.tema = tema; pintarBotones(); if (temaElegido()) window.nimbo?.tema?.(tema);
+sistemaOscuro.addEventListener('change', () => { if (!temaElegido()) ponerTema(sistemaOscuro.matches ? 'oscuro' : 'claro', false); });
+titulo.parentElement.insertBefore(botonTema, plegar);
+function quitarPizarra() { marco?.remove(); marco = null; kind = 'nota'; }
+// Si el usuario cambia el tema desde el menú de Excalidraw, cambia toda la app.
+addEventListener('message', (e) => { if (e.origin === location.origin && marco && e.source === marco.contentWindow && e.data?.nimbo === 'tema' && (e.data.tema === 'dark') !== (tema === 'oscuro')) ponerTema(e.data.tema === 'dark' ? 'oscuro' : 'claro'); });
+function montarMarco(path, tipo) { // pizarra o PDF: ocupan el hueco del texto
+  marco?.remove();
+  marco = el('iframe'); marco.id = 'marco-pizarra'; marco.title = tipo === 'pdf' ? 'PDF' : 'Pizarra'; marco.src = (tipo === 'pdf' ? '/api/pdf?path=' : '/pizarra.html?path=') + enc(path);
+  $('#editor').append(marco);
+}
+async function abrirMarco(path, tipo) {
+  if (path === current && kind === tipo) return;
+  if (!await guardado()) return;
+  quitarPizarra(); kind = tipo; current = path; dirty = false; clearTimeout(timer); cuerpo.replaceChildren();
+  titulo.value = base(path); montarMarco(path, tipo);
+  const parts = path.split('/'); for (let i = 1; i < parts.length; i++) expanded.add(parts.slice(0, i).join('/'));
+  store.set('abiertos', [...expanded]); store.set(CLAVE_ULTIMA, { tipo, path });
+  status(''); renderTree(); updateMain();
+}
 async function openNote(path) {
-  if (path === current) return;
-  if (!await flush()) return;
+  if (path === current && kind === 'nota') return;
+  if (!await guardado()) return;
+  quitarPizarra();
   let html;
   try { html = await api('GET', '/api/note?path=' + enc(path)); } catch (e) { aviso('No se pudo abrir la nota: ' + e.message); return; }
   current = path; dirty = false; cuerpo.innerHTML = html; updateMain(); /* antes de montar: con el editor oculto (al arrancar) la pizarra se medía a 0 y encogía la letra */ montarEsquemas(cuerpo); cuerpo.querySelectorAll('img[data-ajuste=izq],img[data-ajuste=der]').forEach(anclarImg); /* arregla notas viejas; no marca la nota: se guarda al primer cambio */ empezarHistoria(); if (!barraBuscar.hidden) refrescarBuscar(true); titulo.value = base(path);
   const parts = path.split('/'); for (let i = 1; i < parts.length; i++) expanded.add(parts.slice(0, i).join('/'));
-  store.set('abiertos', [...expanded]); store.set('ultima', path);
+  store.set('abiertos', [...expanded]); store.set(CLAVE_ULTIMA, { tipo: 'nota', path });
   status(''); renderTree(); updateMain(); $('#main').scrollTop = 0;
 }
 
@@ -270,7 +358,9 @@ cuerpo.addEventListener('beforeinput', (e) => {
   if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return;
   e.preventDefault(); historia(e.inputType === 'historyUndo' ? -1 : 1);
 });
-async function flush() { clearTimeout(timer); return save(); }
+// Con una pizarra abierta, guardar es cosa del marco (pizarra.html expone su propio guardarYa)
+const guardado = async () => (await flush()) !== false; // la pizarra devuelve undefined si no tenía nada que guardar
+async function flush() { if (marco && kind === 'pizarra') return marco.contentWindow?.guardarYa?.(); clearTimeout(timer); return save(); }
 async function save() {
   if (!current || !dirty) return true;
   const path = current, html = htmlParaGuardar(cuerpo); dirty = false; status('Guardando…');
@@ -292,7 +382,7 @@ titulo.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); titulo.blur(); }
   if (e.key === 'Escape' && current) { titulo.value = base(current); titulo.blur(); }
 });
-titulo.addEventListener('blur', async () => { if (current && !await doRename(current, titulo.value, 'nota') && current) titulo.value = base(current); });
+titulo.addEventListener('blur', async () => { if (current && !await doRename(current, titulo.value, kind) && current) titulo.value = base(current); });
 
 /* ---------- Editor ---------- */
 // Letras como las de Word; solo salen las instaladas en este ordenador (se mide el ancho con y sin ellas)
@@ -1062,7 +1152,7 @@ cuerpo.addEventListener('click', (e) => {
 cuerpo.addEventListener('paste', (e) => {
   if (enEsquema(e)) return;
   e.preventDefault();
-  const t = e.clipboardData.getData('text/plain'), img = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+  const t = e.clipboardData.getData('text/plain'), img = [...e.clipboardData.files].find((f) => f.type.startsWith('image/') || esHeic(f));
   if (img && !t.trim()) insertarImagen(img); // captura o foto copiada (Word y Excel copian además una imagen del texto: ahí gana el texto)
   else document.execCommand('insertHTML', false, textoAHtml(t));
 });
@@ -1071,6 +1161,7 @@ cuerpo.addEventListener('paste', (e) => {
 const IMG_MAX = 1600;
 async function insertarImagen(archivo) {
   let url;
+  try { archivo = await sinHeic(archivo); } catch (e) { return aviso(e.message); }
   try {
     const bm = await createImageBitmap(archivo), k = Math.min(1, IMG_MAX / Math.max(bm.width, bm.height)); // lado mayor: una foto muy alta también pesaba de más
     const c = el('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
@@ -1081,7 +1172,7 @@ async function insertarImagen(archivo) {
   document.execCommand('insertHTML', false, `<img src="${url}" alt="">`);
 }
 function elegirImagen() {
-  const i = el('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true;
+  const i = el('input'); i.type = 'file'; i.accept = 'image/*,.heic,.heif'; i.multiple = true;
   i.addEventListener('change', async () => { for (const f of i.files) await insertarImagen(f); });
   i.click();
 }
@@ -1186,7 +1277,7 @@ asaImg.addEventListener('pointerdown', (e) => {
   asaImg.addEventListener('pointermove', mover);
   asaImg.addEventListener('lostpointercapture', () => { asaImg.removeEventListener('pointermove', mover); if (img.getBoundingClientRect().width !== w0) changed(); }, { once: true });
 });
-const imagenesDe = (e) => [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+const imagenesDe = (e) => [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/') || esHeic(f));
 cuerpo.addEventListener('dragover', (e) => { if (!enEsquema(e) && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
 cuerpo.addEventListener('drop', async (e) => {
   const fs = imagenesDe(e); if (enEsquema(e) || !fs.length) return;
@@ -1439,15 +1530,32 @@ cuerpo.addEventListener('input', () => { if (!barraBuscar.hidden) refrescarBusca
 
 /* ---------- Arranque ---------- */
 $('#lateral-top').append(botonAnadir('', ''));
+// Selector de bóveda (abajo del todo, como Obsidian). Sin el puente de Electron solo muestra el nombre.
+{
+  const pie = $('#boveda'), nom = info.nombre || 'Apuntes';
+  if (!window.nimbo?.bovedas) { const n = el('span', 'boveda-nombre'); n.textContent = nom; pie.replaceChildren(n); }
+  else {
+    const b = el('button', 'boveda-btn abre-menu'); b.type = 'button'; b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = svg(ICON_CARPETA, 16) + '<span class="txt"></span>' + svg('M6 15l6-6 6 6', 14); b.querySelector('.txt').textContent = nom; b.title = 'Cambiar de bóveda';
+    b.addEventListener('click', async () => {
+      if (!menu.hidden && disparador === b) return hideMenu();
+      const { actual, lista } = await window.nimbo.bovedas(), r = b.getBoundingClientRect();
+      showMenu(r.left, r.top - 4, [...lista.map((v) => [v.nombre, () => v.ruta !== actual && window.nimbo.abrirBoveda(v.ruta), { icono: ICON_CARPETA, marcada: v.ruta === actual }]), null,
+        ['Abrir o crear otra…', () => window.nimbo.otraBoveda(), { icono: 'M12 5v14M5 12h14' }]], { disparador: b, arriba: true });
+    });
+    pie.replaceChildren(b);
+  }
+  pie.append(botonGlobal);
+}
 const ATAJO_LATERAL = MAC ? '⌃⌘S' : 'Ctrl+Alt+S', ICONO_LATERAL = 'M4 5h16v14H4zM9 5v14';
 $('#lateral-top').append(miniBtn('ocultar', `Ocultar barra lateral (${ATAJO_LATERAL})`, ICONO_LATERAL, () => alternarLateral()));
 const btnMostrar = miniBtn('mostrar', `Mostrar barra lateral (${ATAJO_LATERAL})`, ICONO_LATERAL, () => alternarLateral());
 document.body.append(btnMostrar);
 $('#primera-nota').addEventListener('click', () => startCreate('nota', ''));
 await loadTree();
-const ultima = store.get('ultima', null);
-const hayNota = (p) => { const t = p.split('/'), n = t.pop(); return n && t.reduce((x, c) => x?.carpetas.find((f) => f.name === c), tree)?.notas.includes(n); };
-if (ultima && hayNota(ultima)) await openNote(ultima);
+const ultima = store.get(CLAVE_ULTIMA, null);
+const hayElemento = ({ tipo, path: p }) => { const t = p.split('/'), n = t.pop(); return n && t.reduce((x, c) => x?.carpetas.find((f) => f.name === c), tree)?.[{ nota: 'notas', pizarra: 'pizarras', pdf: 'pdfs' }[tipo]]?.includes(n); };
+if (ultima?.path && hayElemento(ultima)) await abrirElemento(ultima.path, ultima.tipo);
 
 /* Barra lateral: ancho ajustable arrastrando su borde; por debajo de 120 px se pliega del todo */
 const tirador = $('#tirador');
@@ -1488,7 +1596,7 @@ document.addEventListener('keydown', (e) => {
   else if (!S && k === 'n' && !e.target.closest?.('input,textarea')) {
     if (document.body.classList.contains('plegada')) ponerLateral(store.get('lateral-previo', 260), true);
     startCreate('nota', current ? current.split('/').slice(0, -1).join('/') : '');
-  } else if (!S && k === 'f' && current) abrirBuscar();
+  } else if (!S && k === 'f' && current && kind === 'nota') abrirBuscar();
   else if (k === "'" || (k === '/' && c !== 'Digit7')) abrirAyuda(false); // ⇧⌘7 en teclado español también da «/»: es la lista numerada
   else return;
   e.preventDefault(); e.stopPropagation();

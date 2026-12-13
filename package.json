@@ -1,7 +1,7 @@
 {
   "name": "nimbo",
   "productName": "Nimbo",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Documento de texto y pizarra tipo Miro en una sola app; tus notas son archivos de tu ordenador.",
   "license": "MIT",
   "author": "Diego Gómez",
@@ -11,9 +11,10 @@
   "main": "electron/main.mjs",
   "scripts": {
     "start": "electron .",
-    "test": "node test.mjs && node test-esquema.mjs && node test-portapapeles.mjs && node test-actualizar.mjs",
-    "dist:mac": "electron-builder --mac dmg zip --arm64",
-    "dist:win": "electron-builder --win zip --x64"
+    "test": "node test.mjs && node test-esquema.mjs && node test-portapapeles.mjs && node test-actualizar.mjs && node test-bovedas.mjs && node test-tema.mjs && node test-goma.mjs",
+    "dist:mac": "npm run build:pizarra && electron-builder --mac dmg zip --arm64",
+    "dist:win": "npm run build:pizarra && electron-builder --win zip --x64",
+    "build:pizarra": "esbuild pizarra/main.jsx --bundle --minify --conditions=production --jsx=automatic --format=esm --splitting --outdir=public/pizarra --entry-names=main --chunk-names=chunks/[name]-[hash] --loader:.woff2=file --loader:.woff=file --loader:.ttf=file --loader:.wasm=file --loader:.png=file --define:process.env.NODE_ENV=\\\"production\\\" && rm -rf public/pizarra/fonts && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts public/pizarra/fonts && node pizarra/despues.mjs"
   },
   "build": {
     "appId": "app.nimbo.escritorio",
@@ -21,7 +22,8 @@
     "files": [
       "electron/**",
       "server.mjs",
-      "public/**"
+      "public/**",
+      "THIRD_PARTY_NOTICES.md"
     ],
     "directories": {
       "output": "dist"
@@ -47,7 +49,11 @@
     }
   },
   "devDependencies": {
+    "@excalidraw/excalidraw": "^0.18.1",
     "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }
