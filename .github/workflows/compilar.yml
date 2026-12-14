@@ -35,6 +35,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run build:pizarra # public/pizarra está en .gitignore: sin esto la app sale con la pizarra en blanco (0.3.0)
       - run: npx electron-builder ${{ matrix.args }} --publish never
       - uses: actions/upload-artifact@v4
         with:
